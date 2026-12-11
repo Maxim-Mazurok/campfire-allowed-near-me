@@ -1,6 +1,6 @@
 {
   "schemaVersion": 7,
-  "fetchedAt": "2026-12-10T21:34:28.942Z",
+  "fetchedAt": "2026-12-11T22:36:21.295Z",
   "stale": false,
   "sourceName": "Forestry Corporation NSW",
   "availableFacilities": [
@@ -226,7 +226,7 @@
           "campingImpact": "RESTRICTED",
           "access2wdImpact": "RESTRICTED",
           "access4wdImpact": "RESTRICTED",
-          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
+          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
         }
       }
     ],
@@ -1010,7 +1010,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "UNKNOWN",
             "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice only mentions a trail detour due to harvesting, with no specific information on camping or vehicle access impacts."
+            "rationale": "The notice only mentions a trail detour due to harvesting and haulage, with no specific information on camping or vehicle access impacts."
           }
         }
       ],
@@ -1683,7 +1683,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Tea Tree road is closed, other roads open but caution advised due to active haulage."
+            "rationale": "Tea Tree road is closed, restricting vehicle access; other roads remain open with caution advised due to active haulage; camping impact is not mentioned."
           }
         }
       ],
@@ -1972,7 +1972,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "UNKNOWN",
             "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice only mentions closure to fossicking in a specific quarry area, with no information on camping or vehicle access."
+            "rationale": "The notice only mentions closure to fossicking and quarries closed to the public, no information on camping or vehicle access."
           }
         },
         {
@@ -1995,7 +1995,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Riverview Road is closed due to harvesting, restricting vehicle access but no camping information is provided."
+            "rationale": "Riverview Road is closed due to harvesting, restricting vehicle access but no camping information provided."
           }
         }
       ],
@@ -2018,8 +2018,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2079,10 +2079,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "ADVISORY",
+            "campingImpact": "NONE",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Camping areas at Blowering Dam are open but some plantation sections are closed; main roads are open but minor roads are closed and inaccessible."
+            "rationale": "Camping areas at Blowering Dam are open; main roads are open but minor roads are closed and inaccessible."
           }
         }
       ],
@@ -2093,7 +2093,7 @@
         "OPERATIONS": true
       },
       "closureImpactSummary": {
-        "campingImpact": "ADVISORY",
+        "campingImpact": "NONE",
         "access2wdImpact": "RESTRICTED",
         "access4wdImpact": "RESTRICTED"
       }
@@ -2105,8 +2105,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2166,8 +2166,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2227,8 +2227,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2288,8 +2288,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2349,8 +2349,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2407,11 +2407,11 @@
           "detailText": "Parts of Green Hills State Forest remains closed around Adelong Creek due to significant impact from severe weather and bushfires.",
           "structuredImpact": {
             "source": "LLM",
-            "confidence": "MEDIUM",
+            "confidence": "HIGH",
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "UNKNOWN",
             "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice states parts of the forest are closed but does not specify impacts on camping or vehicle access."
+            "rationale": "The notice states parts of the forest are closed but does not specify camping or vehicle access impacts."
           }
         }
       ],
@@ -2434,8 +2434,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2495,8 +2495,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2556,8 +2556,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2617,8 +2617,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2678,8 +2678,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2739,8 +2739,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2800,8 +2800,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -2861,8 +2861,8 @@
         {
           "areaName": "Pine forests around Tumut, Batlow and Tumbarumba (note this also includes selected native forests)",
           "areaUrl": "https://www.forestrycorporation.com.au/visit/solid-fuel-fire-bans/pine-forests-around-tumut,-batlow-and-tumbarumba",
-          "banStatus": "NOT_BANNED",
-          "banStatusText": "No ban",
+          "banStatus": "BANNED",
+          "banStatusText": "Solid fuel fires banned. Camp fires are permitted in Blowering Dam camping areas, except on total fire ban days.",
           "banScope": "ALL"
         },
         {
@@ -3087,7 +3087,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Camping is limited to a 400m area off Paddys River Road and access is only via Penrose Forest Way; hazardous road conditions have caused closure and restricted vehicle access."
+            "rationale": "Camping is limited to a 400m area off Paddys River Road and access is only via Penrose Forest Way; hazardous road conditions have caused closure of other areas."
           }
         }
       ],
@@ -3297,7 +3297,7 @@
             "campingImpact": "ADVISORY",
             "access2wdImpact": "ADVISORY",
             "access4wdImpact": "ADVISORY",
-            "rationale": "Flooding may impact access and visitors are advised to exercise caution; no closures stated."
+            "rationale": "Flooding may impact access and visitors are advised to exercise caution."
           }
         }
       ],
@@ -18956,10 +18956,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "RESTRICTED",
-            "access2wdImpact": "RESTRICTED",
-            "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
+            "campingImpact": "UNKNOWN",
+            "access2wdImpact": "UNKNOWN",
+            "access4wdImpact": "UNKNOWN",
+            "rationale": "The notice states parts of the forest are closed but does not specify impacts on camping or vehicle access."
           }
         }
       ],
@@ -18970,9 +18970,9 @@
         "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "RESTRICTED",
-        "access2wdImpact": "RESTRICTED",
-        "access4wdImpact": "RESTRICTED"
+        "campingImpact": "NONE",
+        "access2wdImpact": "NONE",
+        "access4wdImpact": "NONE"
       }
     },
     {
@@ -20053,7 +20053,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
+            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
           }
         }
       ],
@@ -20341,7 +20341,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Waitui Road and 4WD/fire trails are closed and not trafficable due to landslips."
+            "rationale": "Waitui Road and 4WD/fire trails are closed due to landslips, making vehicle access impossible; camping impact is not mentioned."
           }
         }
       ],
@@ -21598,7 +21598,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
+            "rationale": "Parts of the forest are closed and entry without permission is prohibited."
           }
         }
       ],
@@ -22214,9 +22214,9 @@
             "source": "LLM",
             "confidence": "HIGH",
             "campingImpact": "UNKNOWN",
-            "access2wdImpact": "RESTRICTED",
-            "access4wdImpact": "RESTRICTED",
-            "rationale": "Blackbutt Road is closed at the 22km marker, restricting vehicle access; camping impact is not mentioned."
+            "access2wdImpact": "CLOSED",
+            "access4wdImpact": "CLOSED",
+            "rationale": "Blackbutt Road is closed at the 22km marker, blocking vehicle access; camping impact is not specified."
           }
         },
         {
@@ -22252,8 +22252,8 @@
       },
       "closureImpactSummary": {
         "campingImpact": "NONE",
-        "access2wdImpact": "RESTRICTED",
-        "access4wdImpact": "RESTRICTED"
+        "access2wdImpact": "CLOSED",
+        "access4wdImpact": "CLOSED"
       }
     },
     {
@@ -22583,7 +22583,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Knodingbul Road is closed at one end, restricting vehicle access but camping impact is not mentioned."
+            "rationale": "Knodingbul Road is closed at one end, restricting vehicle access but no camping information provided."
           }
         }
       ],
@@ -23040,7 +23040,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Roads Basin Road and Cabre Bald Road are closed to all vehicle traffic due to unsafe bridges."
+            "rationale": "Roads are closed to all vehicle traffic due to unsafe bridges, no information on camping provided."
           }
         }
       ],
@@ -23437,10 +23437,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "UNKNOWN",
-            "access2wdImpact": "UNKNOWN",
-            "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice states parts of the forest are closed but does not specify impacts on camping or vehicle access."
+            "campingImpact": "RESTRICTED",
+            "access2wdImpact": "RESTRICTED",
+            "access4wdImpact": "RESTRICTED",
+            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
           }
         }
       ],
@@ -23451,9 +23451,9 @@
         "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "NONE",
-        "access2wdImpact": "NONE",
-        "access4wdImpact": "NONE"
+        "campingImpact": "RESTRICTED",
+        "access2wdImpact": "RESTRICTED",
+        "access4wdImpact": "RESTRICTED"
       }
     },
     {
