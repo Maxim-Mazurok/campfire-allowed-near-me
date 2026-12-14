@@ -1,6 +1,6 @@
 {
   "schemaVersion": 7,
-  "fetchedAt": "2026-12-12T21:13:12.382Z",
+  "fetchedAt": "2026-12-14T23:45:30.485Z",
   "stale": false,
   "sourceName": "Forestry Corporation NSW",
   "availableFacilities": [
@@ -158,7 +158,7 @@
           "campingImpact": "RESTRICTED",
           "access2wdImpact": "RESTRICTED",
           "access4wdImpact": "RESTRICTED",
-          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
+          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
         }
       },
       {
@@ -1995,7 +1995,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Riverview Road is closed due to harvesting, restricting vehicle access but no camping information is provided."
+            "rationale": "Riverview Road is closed due to harvesting, restricting vehicle access but no camping information provided."
           }
         }
       ],
@@ -2032,8 +2032,8 @@
       ],
       "forestName": "Bago State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/bago",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.645836,
       "longitude": 148.179232,
@@ -2119,8 +2119,8 @@
       ],
       "forestName": "Billapaloola State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.235123,
       "longitude": 148.414892,
@@ -2180,8 +2180,8 @@
       ],
       "forestName": "Bondo State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.304133,
       "longitude": 148.381983,
@@ -2241,8 +2241,8 @@
       ],
       "forestName": "Bungongo State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.047548,
       "longitude": 148.465874,
@@ -2363,8 +2363,8 @@
       ],
       "forestName": "Green Hills State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/green-hills",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.610604,
       "longitude": 148.011587,
@@ -2509,8 +2509,8 @@
       ],
       "forestName": "Maragle State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.940427,
       "longitude": 148.179414,
@@ -2692,8 +2692,8 @@
       ],
       "forestName": "Red Hill State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.10346,
       "longitude": 148.33175,
@@ -2753,8 +2753,8 @@
       ],
       "forestName": "Tumut State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/tumut-state-forest",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.373833,
       "longitude": 148.199838,
@@ -3087,7 +3087,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Camping is limited to a 400m area off Paddys River Road and access is only via Penrose Forest Way; hazardous road conditions have caused closure of other areas."
+            "rationale": "Forest is closed except for limited camping off Paddys River Road and access via Penrose Forest Way; hazardous road conditions restrict vehicle access."
           }
         }
       ],
@@ -3219,7 +3219,7 @@
             "campingImpact": "ADVISORY",
             "access2wdImpact": "ADVISORY",
             "access4wdImpact": "ADVISORY",
-            "rationale": "Flooding may impact access and visitors are advised to exercise caution; no closures stated."
+            "rationale": "Flooding may impact access and visitors are advised to exercise caution."
           }
         }
       ],
@@ -17125,44 +17125,18 @@
         "lookouts": false,
         "hunting": true
       },
-      "closureStatus": "NOTICE",
-      "closureNotices": [
-        {
-          "id": "8483",
-          "title": "Yadboro State Forest: Yadboro Flat camping area – internal roadworks",
-          "detailUrl": "https://forestclosure.fcnsw.net/ClosureDetailsFrame?id=8483",
-          "listedAt": "2026-11-26T13:01:00.000Z",
-          "listedAtText": "2026-11-26T13:01:00.0000000Z",
-          "untilAt": null,
-          "untilText": "further notice",
-          "forestNameHint": "Yadboro State Forest",
-          "status": "NOTICE",
-          "tags": [
-            "CAMPING",
-            "ROAD_ACCESS",
-            "OPERATIONS"
-          ],
-          "detailText": "Forestry Corporation will be conducting maintenance of the internal road network at Yadboro Flat camping area from Friday 27 November 2026\nWork will be undertaken during weekdays, with trucks and road plant in operation. Campers staying at the camping area are asked to camp well away from the internal roads.\nThank you for your patience and understanding while these important works are completed prior to the school holidays.",
-          "structuredImpact": {
-            "source": "LLM",
-            "confidence": "HIGH",
-            "campingImpact": "ADVISORY",
-            "access2wdImpact": "ADVISORY",
-            "access4wdImpact": "ADVISORY",
-            "rationale": "Maintenance work at camping area and internal roads advises caution but does not close access or camping."
-          }
-        }
-      ],
+      "closureStatus": "NONE",
+      "closureNotices": [],
       "closureTags": {
-        "ROAD_ACCESS": true,
-        "CAMPING": true,
+        "ROAD_ACCESS": false,
+        "CAMPING": false,
         "EVENT": false,
-        "OPERATIONS": true
+        "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "ADVISORY",
-        "access2wdImpact": "ADVISORY",
-        "access4wdImpact": "ADVISORY"
+        "campingImpact": "NONE",
+        "access2wdImpact": "NONE",
+        "access4wdImpact": "NONE"
       }
     },
     {
@@ -17957,10 +17931,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "RESTRICTED",
-            "access2wdImpact": "RESTRICTED",
-            "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, indicating restricted camping and vehicle access."
+            "campingImpact": "UNKNOWN",
+            "access2wdImpact": "UNKNOWN",
+            "access4wdImpact": "UNKNOWN",
+            "rationale": "The notice states parts of the forest are closed but does not specify impacts on camping or vehicle access."
           }
         }
       ],
@@ -17971,9 +17945,9 @@
         "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "RESTRICTED",
-        "access2wdImpact": "RESTRICTED",
-        "access4wdImpact": "RESTRICTED"
+        "campingImpact": "NONE",
+        "access2wdImpact": "NONE",
+        "access4wdImpact": "NONE"
       }
     },
     {
@@ -20188,8 +20162,33 @@
       "closureStatus": "PARTIAL",
       "closureNotices": [
         {
+          "id": "8682",
+          "title": "Chichester State Forest: Allyn River Road Bridge Repair work",
+          "detailUrl": "https://forestclosure.fcnsw.net/ClosureDetailsFrame?id=8682",
+          "listedAt": "2026-12-13T23:56:00.000Z",
+          "listedAtText": "2026-12-13T23:56:00.0000000Z",
+          "untilAt": null,
+          "untilText": "further notice",
+          "forestNameHint": "Chichester State Forest",
+          "status": "NOTICE",
+          "tags": [
+            "ROAD_ACCESS",
+            "CAMPING",
+            "OPERATIONS"
+          ],
+          "detailText": "Forestry Corporation is currently repairing damaged bridges in the Allyn River visitor area.\nWorks will be taking place from 14 December 2026. Bridge replacements will be occurring on Allyn River Road, resulting in temporary access impacts for visitor vehicles.\nVisitors accessing Ladies Well, Old Camp, Dobie Rim and Gunyah must access via the southern end of Allyn River Forest Road\nVisitors accessing Allyn River Forest Park, White Rock, Peach Tree and Lagoon Pinch (NPWS), must access via Salisbury Rd & Williams Tops Road.",
+          "structuredImpact": {
+            "source": "LLM",
+            "confidence": "HIGH",
+            "campingImpact": "UNKNOWN",
+            "access2wdImpact": "RESTRICTED",
+            "access4wdImpact": "RESTRICTED",
+            "rationale": "Bridge repairs on Allyn River Road cause temporary vehicle access restrictions, but camping impact is not specified."
+          }
+        },
+        {
           "id": "3994",
-          "title": "Chichester State Forest: Partial closures and vehicle load limits",
+          "title": "Chichester State Forest: Partial closure – Mount Allyn Lookout",
           "detailUrl": "https://forestclosure.fcnsw.net/ClosureDetailsFrame?id=3994",
           "listedAt": "2025-10-01T06:52:00.000Z",
           "listedAtText": "2025-10-01T06:52:00.0000000Z",
@@ -20202,14 +20201,14 @@
             "CAMPING",
             "OPERATIONS"
           ],
-          "detailText": "Parts of Chichester State Forest are inaccessible and closed\nfor all visitors until further notice due to damage and various hazards\nincluding landslips, following extreme weather events.\nRoad closures and vehicle load limits at Allyn River visitor sites:\nMount\nAllyn Forest Road – Closed (at Shellbrook Road) – No\naccess to Mount Allyn Lookout\nAllyn\nRiver Forest Road – Load Limits – several bridges on\nAllyn River Forest Road have load and speed limit restrictions. A bridge\nnorth of Ladies Well has a max load limit of 5 Tonnes. Please\nfollow any signage and directions in place when travelling this area.\nPlease note: All camping and picnic/day-use sites are\nopen unless mentioned above.\nForestry Corporation staff are continuing to undertake work\nto make areas safe for visitation and thank everyone for their patience.\nLast reviewed: 4 June 2026.",
+          "detailText": "Parts of Chichester State Forest are inaccessible and closed for all visitors until further notice, due to damage and various hazards including landslips, following extreme weather events.\nCurrently, Mount Allyn Forest Road is Closed (at Shellbrook Road). There is no access to Mount Allyn Lookout.\nPlease note: All camping and picnic/day-use sites are open unless mentioned above.\nForestry Corporation staff are continuing to undertake work to make areas safe for visitation. We apologises for any inconvenience to visitors and thank everyone for their patience.",
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
             "campingImpact": "NONE",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Some roads are closed and have load limits, but camping sites remain open."
+            "rationale": "Mount Allyn Forest Road is closed and there is no access to Mount Allyn Lookout, but camping and picnic sites remain open."
           }
         }
       ],
@@ -20341,7 +20340,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Waitui Road and 4WD/fire trails are closed and not trafficable due to landslips."
+            "rationale": "Waitui Road and 4WD/fire trails are closed due to landslips, making vehicle access impossible; camping impact is not mentioned."
           }
         }
       ],
@@ -21598,7 +21597,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
+            "rationale": "Parts of the forest are closed with entry prohibited without permission, indicating restricted camping and vehicle access."
           }
         }
       ],
@@ -22216,7 +22215,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Blackbutt Road is closed at the 22km marker, blocking vehicle access; camping impact is not specified."
+            "rationale": "Blackbutt Road is closed at the 22km marker, indicating vehicle access is closed; camping impact is not mentioned."
           }
         },
         {
@@ -22505,7 +22504,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Road closures due to severe weather damage restrict vehicle access; camping impact not specified."
+            "rationale": "Road closures due to severe weather damage restrict vehicle access; camping impact is not specified."
           }
         }
       ],
@@ -24383,7 +24382,7 @@
             "campingImpact": "ADVISORY",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Partial closure restricts some roads and areas but campground remains open and walking trails accessible with restrictions."
+            "rationale": "Partial closure affects some roads and areas but campground remains open; walking trails allowed only on designated paths."
           }
         }
       ],
@@ -27175,7 +27174,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Native forest areas are closed, pine forest areas are open, indicating partial restrictions."
+            "rationale": "Native forest areas are closed, limiting camping and vehicle access, while pine forest areas remain open."
           }
         }
       ],
