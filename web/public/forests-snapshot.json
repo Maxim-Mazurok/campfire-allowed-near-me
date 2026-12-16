@@ -1,6 +1,6 @@
 {
   "schemaVersion": 7,
-  "fetchedAt": "2026-12-16T01:44:37.752Z",
+  "fetchedAt": "2026-12-16T16:38:22.793Z",
   "stale": false,
   "sourceName": "Forestry Corporation NSW",
   "availableFacilities": [
@@ -158,7 +158,7 @@
           "campingImpact": "RESTRICTED",
           "access2wdImpact": "RESTRICTED",
           "access4wdImpact": "RESTRICTED",
-          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access."
+          "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
         }
       },
       {
@@ -1010,7 +1010,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "UNKNOWN",
             "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice only mentions a trail detour due to harvesting, with no information on camping or vehicle access restrictions."
+            "rationale": "The notice only mentions a trail detour due to harvesting and haulage, with no specific information on camping or vehicle access impacts."
           }
         }
       ],
@@ -1683,7 +1683,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Tea Tree road is closed, restricting vehicle access, but other roads remain open with caution advised due to active haulage; camping impact is not mentioned."
+            "rationale": "Tea Tree road is closed, restricting vehicle access; other roads remain open with caution advised due to active haulage; camping impact is not mentioned."
           }
         }
       ],
@@ -1762,7 +1762,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Tea Tree road into Roseberg State Forest is closed, restricting vehicle access; other roads remain open with caution advised due to active haulage; camping impact is not mentioned."
+            "rationale": "Tea Tree road is closed, restricting vehicle access; other roads remain open with caution advised due to active haulage; camping impact is not mentioned."
           }
         }
       ],
@@ -1972,7 +1972,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "UNKNOWN",
             "access4wdImpact": "UNKNOWN",
-            "rationale": "The notice only mentions closure to fossicking in a specific quarry area, with no information on camping or vehicle access."
+            "rationale": "The notice only mentions closure to fossicking and quarries being closed to the public, no information on camping or vehicle access."
           }
         },
         {
@@ -2079,10 +2079,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "NONE",
+            "campingImpact": "ADVISORY",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Camping areas at Blowering Dam are open; main roads are open but minor roads are closed and inaccessible."
+            "rationale": "Camping areas at Blowering Dam are open but some plantation sections are closed; main roads are open but minor roads are closed."
           }
         }
       ],
@@ -2093,7 +2093,7 @@
         "OPERATIONS": true
       },
       "closureImpactSummary": {
-        "campingImpact": "NONE",
+        "campingImpact": "ADVISORY",
         "access2wdImpact": "RESTRICTED",
         "access4wdImpact": "RESTRICTED"
       }
@@ -3087,7 +3087,7 @@
             "campingImpact": "RESTRICTED",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Camping is limited to a 400m area off Paddys River Road and access is only via Penrose Forest Way; hazardous road conditions have caused closure of other areas."
+            "rationale": "Camping is limited to a 400m area off Paddys River Road and access is only via Penrose Forest Way; hazardous road conditions have caused partial closure."
           }
         }
       ],
@@ -3171,8 +3171,8 @@
       ],
       "forestName": "Campbells Island State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/campbells-island-state-forest",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.548204,
       "longitude": 144.043991,
@@ -3249,8 +3249,8 @@
       ],
       "forestName": "Koondrook State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/koondrook-state-forest",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.585064,
       "longitude": 144.171561,
@@ -3327,8 +3327,8 @@
       ],
       "forestName": "Perricoota State Forest",
       "forestUrl": "https://www.forestrycorporation.com.au/visit/forests/perricoota-state-forest",
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.813945,
       "longitude": 144.412153,
@@ -7192,8 +7192,8 @@
       ],
       "forestName": "Coreen State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.704912,
       "longitude": 146.3305,
@@ -11381,8 +11381,8 @@
       ],
       "forestName": "Palmer State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.473367,
       "longitude": 146.004735,
@@ -11759,8 +11759,8 @@
       ],
       "forestName": "Ringwood Tank State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.932972,
       "longitude": 146.276844,
@@ -13163,8 +13163,8 @@
       ],
       "forestName": "Wahgunyah State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.858392,
       "longitude": 145.988206,
@@ -13649,8 +13649,8 @@
       ],
       "forestName": "Widgiewa State Forest",
       "forestUrl": null,
-      "totalFireBanStatus": "NOT_BANNED",
-      "totalFireBanStatusText": "No Total Fire Ban",
+      "totalFireBanStatus": "BANNED",
+      "totalFireBanStatusText": "Total Fire Ban",
       "totalFireBanDiagnostics": null,
       "latitude": -35.272342,
       "longitude": 146.29199,
@@ -17930,11 +17930,11 @@
           "detailText": "Please note that parts of Mount Pikapene State Forest will be closed from 9:00 am Wednesday 18 November 2026 until 6:00 pm Wednesday 30 June 2027.\nPlease follow signage on the site and follow any direction from Forestry Corporation staff.\nDownload the document below for a detailed map of the closed area.\nEntry into closed areas without the permission of Forestry Corporation is prohibited and can lead to prosecution (maximum penalty $2,200 per offence).",
           "structuredImpact": {
             "source": "LLM",
-            "confidence": "MEDIUM",
-            "campingImpact": "RESTRICTED",
-            "access2wdImpact": "RESTRICTED",
-            "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, indicating restricted access and camping."
+            "confidence": "HIGH",
+            "campingImpact": "UNKNOWN",
+            "access2wdImpact": "UNKNOWN",
+            "access4wdImpact": "UNKNOWN",
+            "rationale": "The notice states parts of the forest are closed with entry prohibited, but does not specify camping or vehicle access impacts."
           }
         }
       ],
@@ -17945,9 +17945,9 @@
         "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "RESTRICTED",
-        "access2wdImpact": "RESTRICTED",
-        "access4wdImpact": "RESTRICTED"
+        "campingImpact": "NONE",
+        "access2wdImpact": "NONE",
+        "access4wdImpact": "NONE"
       }
     },
     {
@@ -19897,7 +19897,7 @@
             "campingImpact": "CLOSED",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "The entire forest and surrounding areas are closed with entry prohibited without permission."
+            "rationale": "The entire forest is closed with entry prohibited without permission."
           }
         }
       ],
@@ -20183,7 +20183,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Bridge repairs on Allyn River Road cause temporary vehicle access restrictions, but camping impact is not specified."
+            "rationale": "Bridge repairs on Allyn River Road cause temporary vehicle access restrictions, but camping impact is not mentioned."
           }
         },
         {
@@ -20340,7 +20340,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Waitui Road and 4WD/fire trails are closed and not trafficable due to landslips."
+            "rationale": "Waitui Road and alternative 4WD and fire trails are closed and not trafficable due to landslips."
           }
         }
       ],
@@ -22504,7 +22504,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "CLOSED",
             "access4wdImpact": "CLOSED",
-            "rationale": "Road closures due to severe weather damage restrict vehicle access; camping impact not specified."
+            "rationale": "Road closures imply no vehicle access; camping impact not specified."
           }
         }
       ],
@@ -22582,7 +22582,7 @@
             "campingImpact": "UNKNOWN",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Knodingbul Road is closed at one end, restricting vehicle access but camping impact is not mentioned."
+            "rationale": "Knodingbul Road is closed at one end, restricting vehicle access but no camping information provided."
           }
         }
       ],
@@ -23436,10 +23436,10 @@
           "structuredImpact": {
             "source": "LLM",
             "confidence": "HIGH",
-            "campingImpact": "RESTRICTED",
-            "access2wdImpact": "RESTRICTED",
-            "access4wdImpact": "RESTRICTED",
-            "rationale": "Parts of the forest are closed and entry without permission is prohibited, restricting camping and vehicle access in those areas."
+            "campingImpact": "UNKNOWN",
+            "access2wdImpact": "UNKNOWN",
+            "access4wdImpact": "UNKNOWN",
+            "rationale": "The notice states parts of the forest are closed but does not specify impacts on camping or vehicle access."
           }
         }
       ],
@@ -23450,9 +23450,9 @@
         "OPERATIONS": false
       },
       "closureImpactSummary": {
-        "campingImpact": "RESTRICTED",
-        "access2wdImpact": "RESTRICTED",
-        "access4wdImpact": "RESTRICTED"
+        "campingImpact": "NONE",
+        "access2wdImpact": "NONE",
+        "access4wdImpact": "NONE"
       }
     },
     {
@@ -24382,7 +24382,7 @@
             "campingImpact": "ADVISORY",
             "access2wdImpact": "RESTRICTED",
             "access4wdImpact": "RESTRICTED",
-            "rationale": "Partial closure restricts vehicle access on some roads but campground remains open; walking trails allowed only on designated paths."
+            "rationale": "Partial closure restricts some roads and areas but campground remains open; walking trails allowed only on designated paths."
           }
         }
       ],
@@ -29390,7 +29390,7 @@
     }
   ],
   "warnings": [
-    "AI structured 40 closure notice(s) to extract camping and 2WD/4WD access impacts.",
+    "AI structured 41 closure notice(s) to extract camping and 2WD/4WD access impacts.",
     "Rejected implausible result \"Telegherry River, New South Wales 2415, Australia\" for forest \"Chichester State Forest (Telegherry River)\"",
     "Rejected implausible result \"New South Wales, Australia\" for forest \"Double Duke State Forest\"",
     "Facilities page includes 2 forest(s) not present on the Solid Fuel Fire Ban pages: Cumberland State Forest, Micalong State Forest.",
