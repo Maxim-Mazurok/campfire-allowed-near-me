@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
-import { defineConfig, searchForWorkspaceRoot } from "vite";
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from "vite";
 import react from "@vitejs/plugin-react";
 
 const parsePort = (value: string | undefined, fallback: number) => {
@@ -32,7 +32,13 @@ const fsAllow = [
   resolveInstalledNodeModulesDir()
 ].filter((value): value is string => value !== null);
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Use the same URL for the HTML preload and the query, including custom deployments.
+  define: {
+    "import.meta.env.VITE_SNAPSHOT_URL": JSON.stringify(
+      loadEnv(mode, resolve("web")).VITE_SNAPSHOT_URL || "/forests-snapshot.json"
+    )
+  },
   root: "web",
   plugins: [react({})],
   server: {
@@ -53,6 +59,12 @@ export default defineConfig({
   },
   build: {
     outDir: "../dist/web",
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // The map is part of the first view. Keep Leaflet eager and independently cacheable.
+        manualChunks: { leaflet: ["leaflet"] }
+      }
+    }
   }
-});
+}));

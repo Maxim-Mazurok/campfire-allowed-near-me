@@ -23,6 +23,14 @@ These are continuous standards (not a one-time phase plan):
 - Prefer behavior-preserving refactors before adding new feature complexity.
 - Bias toward small, testable changes that can be validated quickly.
 
+### Initial load and bundle checks
+
+- Keep the map eager. Vite emits Leaflet as a separate, preloaded file so app-only changes can reuse the cached map library. The advanced filters, settings and warnings download on first use. Keep optional panels inside `DeferredPanel` so a missing chunk cannot take down the map.
+- Keep the HTML fetch preload and the query on the same `VITE_SNAPSHOT_URL`. Let the shared request finish across temporary observer unmounts. The query still refreshes every 15 minutes. The virtual list renders four extra rows on each side to limit startup work.
+- When adding Mantine components, include their styles and any underlying controls in `web/src/mantine.css` in Mantine cascade order. Keep app overrides after Mantine and Leaflet.
+- Verify with `npm run typecheck`, `npm test` and `npm run build`. Check the production network trace for a single snapshot request and no optional panels before interaction. Include both entry and Leaflet when comparing startup sizes.
+- Relative to `ae812a5`, initial JavaScript and CSS dropped from 255 to 214 kB gzipped. Median time to the first registered marker handler fell from 1,550 to 1,335 ms across five alternating cold loads per build in local Chromium. The comparison used the same 516 forests, gzip, 4× CPU slowdown, 100 ms latency and 500 kB/s downloads. External map tiles were blocked and routes stubbed. This measures app startup independently of those services.
+
 ### Current implementation snapshot
 - Shared API and websocket contracts are now consumed from `shared/` by both API and web.
 - `useForestPreferences` manages saved filters and location. `useForestResults` selects candidates once by direct distance within loaded, selected states. It prioritises those IDs for routing and attaches estimates without reranking. Unrouted forests keep null driving metrics.

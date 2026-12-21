@@ -1,15 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { lazy, useMemo, useState } from "react";
 import { Button, Group, Text } from "@mantine/core";
 import { IconFlame, IconTent, IconFilter } from "@tabler/icons-react";
+import { DeferredPanel } from "./components/DeferredPanel";
 import { AppHeader } from "./components/AppHeader";
 import { AppFooter } from "./components/AppFooter";
-import { FilterPanel } from "./components/FilterPanel";
 import { ForestListPanel } from "./components/ForestListPanel";
 import { LocationStatusPanels } from "./components/LocationStatusPanels";
 import { MapView } from "./components/MapView";
-import { SettingsDialog } from "./components/SettingsDialog";
-import { WarningsDialog } from "./components/WarningsDialog";
 import { InfoTooltip } from "./components/InfoTooltip";
 import { useLocation } from "./lib/hooks/use-refresh-and-location";
 import { useSortFallback } from "./lib/hooks/use-sort-fallback";
@@ -35,6 +33,13 @@ import {
   useWarningDialogData
 } from "./lib/hooks/use-warning-dialog-data";
 
+const FilterPanel = lazy(() => import("./components/FilterPanel")
+  .then(module => ({ default: module.FilterPanel })));
+const SettingsDialog = lazy(() => import("./components/SettingsDialog")
+  .then(module => ({ default: module.SettingsDialog })));
+const WarningsDialog = lazy(() => import("./components/WarningsDialog")
+  .then(module => ({ default: module.WarningsDialog })));
+
 export const App = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [warningsOpen, setWarningsOpen] = useState(false);
@@ -52,7 +57,7 @@ export const App = () => {
   );
   const forestsQuery = useQuery({
     queryKey: forestsQueryKey,
-    queryFn: forestsQueryFn(),
+    queryFn: forestsQueryFn,
     refetchInterval: 15 * 60_000
   });
 
@@ -233,80 +238,86 @@ export const App = () => {
         avoidTolls={avoidTolls}
       />
 
-      <SettingsDialog
-        isOpen={settingsOpen}
-        avoidTolls={avoidTolls}
-        onClose={closeSettingsDialog}
-        setAvoidTolls={setAvoidTolls}
-      />
+      <DeferredPanel name="settings" opened={settingsOpen} onClose={closeSettingsDialog}>
+        <SettingsDialog
+          isOpen={settingsOpen}
+          avoidTolls={avoidTolls}
+          onClose={closeSettingsDialog}
+          setAvoidTolls={setAvoidTolls}
+        />
+      </DeferredPanel>
 
-      <WarningsDialog
-        isOpen={warningsOpen}
-        warningCount={warningCount}
-        closeWarningsDialog={closeWarningsDialog}
-        warningSections={{
-          hasUnmappedForestWarning,
-          unmappedForests,
-          getUnmappedForestLink,
-          hasUnknownTotalFireBanWarning,
-          forestsWithUnknownTotalFireBan,
-          buildTotalFireBanDetailsUrl,
-          runtimeErrors,
-          generalWarnings,
-          hasFacilitiesMismatchWarning,
-          matchDiagnostics,
-          facilitiesMismatchWarningSummary,
-          renderFacilitiesMismatchWarningSummary,
-          openFireBanForestTable,
-          buildFacilitiesForestUrl,
-          hasFuzzyMatchesWarning,
-          fuzzyMatchesWarningText,
-          getFireBanAreaUrl,
-          closureDiagnostics
-        }}
-        fireBanForestTable={{
-          fireBanForestTableOpen,
-          closeFireBanForestTable,
-          fireBanPageForests,
-          sortedFireBanPageForests,
-          fireBanForestSortColumn,
-          fireBanForestTableSortLabel,
-          toggleFireBanForestSort
-        }}
-      />
+      <DeferredPanel name="warnings" opened={warningsOpen} onClose={closeWarningsDialog}>
+        <WarningsDialog
+          isOpen={warningsOpen}
+          warningCount={warningCount}
+          closeWarningsDialog={closeWarningsDialog}
+          warningSections={{
+            hasUnmappedForestWarning,
+            unmappedForests,
+            getUnmappedForestLink,
+            hasUnknownTotalFireBanWarning,
+            forestsWithUnknownTotalFireBan,
+            buildTotalFireBanDetailsUrl,
+            runtimeErrors,
+            generalWarnings,
+            hasFacilitiesMismatchWarning,
+            matchDiagnostics,
+            facilitiesMismatchWarningSummary,
+            renderFacilitiesMismatchWarningSummary,
+            openFireBanForestTable,
+            buildFacilitiesForestUrl,
+            hasFuzzyMatchesWarning,
+            fuzzyMatchesWarningText,
+            getFireBanAreaUrl,
+            closureDiagnostics
+          }}
+          fireBanForestTable={{
+            fireBanForestTableOpen,
+            closeFireBanForestTable,
+            fireBanPageForests,
+            sortedFireBanPageForests,
+            fireBanForestSortColumn,
+            fireBanForestTableSortLabel,
+            toggleFireBanForestSort
+          }}
+        />
+      </DeferredPanel>
       <section className={`layout${advancedFiltersExpanded ? "" : " layout--no-filters"}`}>
         {advancedFiltersExpanded ? (
-          <FilterPanel
-            availableStates={availableStates}
-            stateFilter={stateFilter}
-            setStateFilter={setStateFilter}
-            solidFuelBanFilterMode={solidFuelBanFilterMode}
-            setSolidFuelBanFilterMode={setSolidFuelBanFilterMode}
-            solidFuelBanScopeFilterMode={solidFuelBanScopeFilterMode}
-            setSolidFuelBanScopeFilterMode={setSolidFuelBanScopeFilterMode}
-            totalFireBanFilterMode={totalFireBanFilterMode}
-            setTotalFireBanFilterMode={setTotalFireBanFilterMode}
-            closureStatusFilterMode={closureStatusFilterMode}
-            setClosureStatusFilterMode={setClosureStatusFilterMode}
-            hasNoticesFilterMode={hasNoticesFilterMode}
-            setHasNoticesFilterMode={setHasNoticesFilterMode}
-            availableClosureTags={availableClosureTags}
-            closureTagFilterModes={closureTagFilterModes}
-            clearClosureTagModes={clearClosureTagModes}
-            toggleClosureTagMode={toggleClosureTagMode}
-            setSingleClosureTagMode={setSingleClosureTagMode}
-            impactCampingFilterMode={impactCampingFilterMode}
-            setImpactCampingFilterMode={setImpactCampingFilterMode}
-            impactAccess2wdFilterMode={impactAccess2wdFilterMode}
-            setImpactAccess2wdFilterMode={setImpactAccess2wdFilterMode}
-            impactAccess4wdFilterMode={impactAccess4wdFilterMode}
-            setImpactAccess4wdFilterMode={setImpactAccess4wdFilterMode}
-            availableFacilities={availableFacilities}
-            facilityFilterModes={facilityFilterModes}
-            clearFacilityModes={clearFacilityModes}
-            toggleFacilityMode={toggleFacilityMode}
-            setSingleFacilityMode={setSingleFacilityMode}
-          />
+          <DeferredPanel name="filters">
+            <FilterPanel
+              availableStates={availableStates}
+              stateFilter={stateFilter}
+              setStateFilter={setStateFilter}
+              solidFuelBanFilterMode={solidFuelBanFilterMode}
+              setSolidFuelBanFilterMode={setSolidFuelBanFilterMode}
+              solidFuelBanScopeFilterMode={solidFuelBanScopeFilterMode}
+              setSolidFuelBanScopeFilterMode={setSolidFuelBanScopeFilterMode}
+              totalFireBanFilterMode={totalFireBanFilterMode}
+              setTotalFireBanFilterMode={setTotalFireBanFilterMode}
+              closureStatusFilterMode={closureStatusFilterMode}
+              setClosureStatusFilterMode={setClosureStatusFilterMode}
+              hasNoticesFilterMode={hasNoticesFilterMode}
+              setHasNoticesFilterMode={setHasNoticesFilterMode}
+              availableClosureTags={availableClosureTags}
+              closureTagFilterModes={closureTagFilterModes}
+              clearClosureTagModes={clearClosureTagModes}
+              toggleClosureTagMode={toggleClosureTagMode}
+              setSingleClosureTagMode={setSingleClosureTagMode}
+              impactCampingFilterMode={impactCampingFilterMode}
+              setImpactCampingFilterMode={setImpactCampingFilterMode}
+              impactAccess2wdFilterMode={impactAccess2wdFilterMode}
+              setImpactAccess2wdFilterMode={setImpactAccess2wdFilterMode}
+              impactAccess4wdFilterMode={impactAccess4wdFilterMode}
+              setImpactAccess4wdFilterMode={setImpactAccess4wdFilterMode}
+              availableFacilities={availableFacilities}
+              facilityFilterModes={facilityFilterModes}
+              clearFacilityModes={clearFacilityModes}
+              toggleFacilityMode={toggleFacilityMode}
+              setSingleFacilityMode={setSingleFacilityMode}
+            />
+          </DeferredPanel>
         ) : null}
 
         <section

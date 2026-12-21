@@ -26,7 +26,7 @@ export type ForestListPanelProps = {
 const FOREST_LIST_VIRTUALIZATION_THRESHOLD = 120;
 const FOREST_LIST_ESTIMATED_ITEM_HEIGHT_PIXELS = 112;
 const FOREST_LIST_GAP_PIXELS = 8;
-const FOREST_LIST_OVERSCAN_ITEM_COUNT = 8;
+const FOREST_LIST_OVERSCAN_ITEM_COUNT = 4;
 
 const ForestListItem = memo(({
   forest,

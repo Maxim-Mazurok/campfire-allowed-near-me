@@ -74,7 +74,7 @@ describe("forests query options", () => {
 
     const response = await queryClient.fetchQuery({
       queryKey,
-      queryFn: forestsQueryFn()
+      queryFn: forestsQueryFn
     });
 
     expect(response.forests[0]?.forestName).toBe("Forest A");
@@ -91,7 +91,7 @@ describe("forests query options", () => {
 
     const response = await queryClient.fetchQuery({
       queryKey: buildForestsQueryKey(),
-      queryFn: forestsQueryFn()
+      queryFn: forestsQueryFn
     });
 
     const location = { latitude: -33.9, longitude: 151.1 };
@@ -153,7 +153,7 @@ describe("forests query options", () => {
 
     const response = await queryClient.fetchQuery({
       queryKey: buildForestsQueryKey(),
-      queryFn: forestsQueryFn()
+      queryFn: forestsQueryFn
     });
 
     // Query no longer computes nearestLegalSpot — it's computed in the app via useMemo

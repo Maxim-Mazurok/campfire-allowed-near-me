@@ -1,5 +1,3 @@
-import type { QueryFunctionContext } from "@tanstack/react-query";
-import type { ForestApiResponse } from "./api";
 import { fetchStaticSnapshot } from "./static-snapshot";
 
 export type UserLocation = {
@@ -12,10 +10,9 @@ export const buildForestsQueryKey = () =>
 
 export type ForestsQueryKey = ReturnType<typeof buildForestsQueryKey>;
 
-export const forestsQueryFn =
-  () =>
-  ({ signal }: QueryFunctionContext<ForestsQueryKey>): Promise<ForestApiResponse> =>
-    fetchStaticSnapshot(signal);
+// This single app-wide request should survive Strict Mode's temporary unsubscribe.
+// Reading the query signal would abort the preloaded response and fetch it again.
+export const forestsQueryFn = () => fetchStaticSnapshot();
 
 export const toLoadErrorMessage = (error: unknown): string | null => {
   if (!error) {

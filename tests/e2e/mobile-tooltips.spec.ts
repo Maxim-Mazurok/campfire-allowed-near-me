@@ -346,8 +346,7 @@ test.describe("Mobile InfoTooltip accessibility", () => {
     const allTriggers = filterPanel.locator(".info-tooltip-trigger");
 
     // Must have at least two info tooltips in the filter panel
-    const triggerCount = await allTriggers.count();
-    expect(triggerCount).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => allTriggers.count()).toBeGreaterThanOrEqual(2);
 
     // Tap the first trigger — opens its popover
     const firstTrigger = allTriggers.nth(0);
