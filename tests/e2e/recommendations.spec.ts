@@ -166,8 +166,9 @@ test("Queensland independently withdraws a recommendation when QPWS issues a par
     queensland: { site, council: "Gympie", collectedAt: snapshot.fetchedAt } };
   await page.route("**/api/queensland", async route => {
     const checkedAt = await page.evaluate(() => Date.now());
-    const alerts = ++calls === 1 ? [] : [{ id: "123", title: "Fire prohibition", parks: [site.park], dates: "Until tomorrow" }];
-    await route.fulfill({ json: { checkedAt, complete: true, councils: { GYMPIE: "NOT_BANNED" }, alerts } });
+    const parks = ++calls === 1 ? ["Another park"] : [site.park];
+    const alerts = [{ id: "123", title: "Fire prohibition", parks, dates: "Until tomorrow" }];
+    await route.fulfill({ json: { checkedAt, complete: false, oneAlertMissing: true, councils: { GYMPIE: "NOT_BANNED" }, alerts } });
   });
   await page.route("**/forests-snapshot.json", route => {
     snapshots++;
@@ -176,6 +177,8 @@ test("Queensland independently withdraws a recommendation when QPWS issues a par
   await page.goto("/");
   await expect(page.getByTestId("nearest-spot")).toContainText("Cedar Grove");
   await expect(page.getByTestId("nearest-spot")).toContainText("Provided fireplaces");
+  await expect(page.getByTestId("nearest-spot")).toContainText("One QPWS alert is missing");
+  await expect(page.getByTestId("forest-row").getByText("Check park alerts")).toHaveAttribute("href", "https://parks.qld.gov.au/park-alerts");
   await page.clock.fastForward(121_000);
   await expect(page.getByRole("link", { name: "Fire prohibition · Until tomorrow", exact: true })).toBeVisible();
   await expect(page.getByTestId("nearest-spot")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { MissingAlertWarning } from "./QueenslandStatus";
 import { IconCurrentLocation, IconCar } from "@tabler/icons-react";
 import { Button, Group, Text } from "@mantine/core";
 import { getForestImpactSummary } from "../lib/app-domain-status";
@@ -87,6 +88,7 @@ const NearestSpotCard = ({
         {fullForest?.queensland && (
           <Text span size="xs" c="dimmed"> Provided fireplaces or rings only. Check access, fuel rules and signs on site.</Text>
         )}
+        {fullForest?.queensland?.oneAlertMissing && <>{" "}<MissingAlertWarning announce /></>}
         {fullForest?.victoria?.closureEvidence === "UNRECORDED" && (
           <Text span size="xs" c="dimmed"> No closure recorded. Check access and signs on site.</Text>
         )}

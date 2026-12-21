@@ -24,7 +24,12 @@ export function parseParkAlerts(html: string) {
     if (previous && (previous.title !== title || previous.dates !== dates)) malformed = true;
     byId.set(id, { id, title, dates, parks: [...new Set([...(previous?.parks ?? []), ...parks])] });
   });
-  return { alerts: [...byId.values()], complete: !malformed && !!count && byId.size === Number(count[1]) };
+  const missing = count && !malformed ? Number(count[1]) - byId.size : null;
+  return {
+    alerts: [...byId.values()],
+    complete: missing === 0,
+    oneAlertMissing: missing === 1 && byId.size > 0
+  };
 }
 
 export async function fetchParkAlerts(request: typeof fetch) {
@@ -32,6 +37,9 @@ export async function fetchParkAlerts(request: typeof fetch) {
   if (!response.ok) throw new Error("QPWS HTTP " + response.status);
   const result = parseParkAlerts(await response.text());
   const age = Number(response.headers.get("age") ?? 0);
-  if (!Number.isFinite(age) || age > 1800) result.complete = false;
+  if (!Number.isFinite(age) || age < 0 || age > 1800) {
+    result.complete = false;
+    result.oneAlertMissing = false;
+  }
   return result;
 }

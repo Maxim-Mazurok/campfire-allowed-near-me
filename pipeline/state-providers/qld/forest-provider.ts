@@ -74,7 +74,8 @@ export class QueenslandStateProvider implements IStateProvider {
       }),
       fetchQueensland(this.request)
     ]);
-    if (!feed.complete) warnings.push("QPWS park alert coverage incomplete. Check official alerts.");
+    if (feed.oneAlertMissing) warnings.push("One QPWS alert is missing. Check park alerts before visiting Queensland sites.");
+    else if (!feed.complete) warnings.push("QPWS park alert coverage incomplete. Check official alerts.");
     const collectedAt = new Date().toISOString();
     const points: PersistedForestPoint[] = [];
     const seen = new Set<string>();

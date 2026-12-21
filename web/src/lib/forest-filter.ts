@@ -64,7 +64,7 @@ export const matchesForestFilters = (
   const closureStatus = getForestClosureStatus(forest);
 
   if (config.closureStatusFilterMode === "OPEN" &&
-      (closureStatus !== "NONE" || (forest.state === "QLD" && !forest.queensland?.alertsComplete) || (forest.state === "VIC" && !hasClearVictoriaAccess(forest)))) {
+      (closureStatus !== "NONE" || (forest.state === "QLD" && !forest.queensland?.alertsComplete && !forest.queensland?.oneAlertMissing) || (forest.state === "VIC" && !hasClearVictoriaAccess(forest)))) {
     return false;
   }
 

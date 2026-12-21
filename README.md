@@ -58,7 +58,9 @@ Recommendations require both ban statuses to be clear and exclude fully closed f
 
 Run `npm run generate:snapshot:states` with an existing NSW snapshot. The pipeline maps [Queensland public camping points](https://www.data.qld.gov.au/dataset/built-features-queensland-series/resource/2812f4e7-c2ea-4ca6-9c18-b6975b81aff1) to QFD councils and links reviewed QPWS rules by permanent feature ID. Active tabs refresh [QFD restrictions](https://www.fire.qld.gov.au/safety-education/using-fire-outdoors/fire-bans-and-restrictions) and [QPWS alerts](https://parks.qld.gov.au/park-alerts) every two minutes via `/api/queensland`. Always check orders, access and signs before visiting.
 
-Queensland sites rank only for fires in provided fireplaces or rings under reviewed rules. Check access, signs and any fuel restrictions on site. Missing council matches, unreviewed rules, any matching park notice, stale evidence or incomplete alert counts exclude suggestions. See [Queensland operations](docs/architecture/decisions/0006-queensland.md).
+Queensland sites rank only for fires in provided fireplaces or rings under reviewed rules. Check access, signs and any fuel restrictions on site. If exactly one alert is missing from an otherwise readable, current index, recommendations show a warning and link to QPWS. Larger discrepancies, missing feeds, stale evidence and matching park notices still block recommendations.
+
+Run `npm run review:qld` for source pages due within 14 days or `npm run review:qld -- --all` for the full list. Check every listed site's rules and exceptions on each page before updating its UTC timestamp in `pipeline/state-providers/qld/reviews.json`. Unverified pages keep their old dates. A positive rule expires after 30 days. See [Queensland operations](docs/architecture/decisions/0006-queensland.md).
 
 ## Victoria
 

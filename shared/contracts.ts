@@ -138,6 +138,7 @@ export interface ForestPoint {
     collectedAt: string;
     checkedAt?: number;
     alertsComplete?: boolean;
+    oneAlertMissing?: boolean;
   };
   id: string;
   /** ISO 3166-2:AU state/territory code. Defaults to "NSW" for backward compatibility. */

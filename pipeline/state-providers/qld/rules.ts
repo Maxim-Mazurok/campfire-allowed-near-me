@@ -1,12 +1,14 @@
+import reviews from "./reviews.json";
 import type { QueenslandRule } from "../../../shared/contracts.js";
 
 // QSpatial permanent feature IDs, not object IDs or approximate name matches.
 // The short numbers below are the final four digits of the common PFI prefix.
 // Only list sites checked against the linked QPWS page. Unlisted sites stay unknown.
 const rules = new Map<string, QueenslandRule>();
-const reviewed = "2026-12-21T09:25:00Z";
+const dates: Record<string, string> = reviews;
 function add(ids: number[], park: string, path: string, rule: QueenslandRule["rule"]) {
   const url = "https://parks.qld.gov.au/parks/" + path;
+  const reviewed = dates[path] ?? "";
   for (const id of ids) {
     const pfi = "11100900000" + id;
     if (rules.has(pfi)) throw new Error("Duplicate Queensland PFI " + pfi);

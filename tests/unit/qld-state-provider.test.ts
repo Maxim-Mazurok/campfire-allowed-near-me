@@ -1,6 +1,6 @@
-import { parseParkAlerts } from "../../pipeline/state-providers/qld/park-alerts.js";
+import { fetchParkAlerts, parseParkAlerts } from "../../pipeline/state-providers/qld/park-alerts.js";
 import { campfireEligibility, currentDeclaration } from "../../shared/campfire-eligibility.js";
-import { refreshQueensland, validQldFeed, qldMaxAge, type QldFeed } from "../../shared/queensland.js";
+import { refreshQueensland, retainParkAlerts, validQldFeed, qldMaxAge, type QldFeed } from "../../shared/queensland.js";
 import { describe, expect, it, vi } from "vitest";
 import { parseCampgroundLinksFromPage } from "../../pipeline/state-providers/qld/campgrounds-scraper-testable.js";
 import { fetchQldCampground } from "../../pipeline/state-providers/qld/campgrounds-scraper.js";
@@ -221,9 +221,41 @@ describe("QPWS campsite rules and park notices", () => {
     expect(validQldFeed({ ...feed, alerts: [{ id: "x" }] }, now)).toBe(false);
   });
 
+  it("warns on one missing notice only when the rest of the index is usable", async () => {
+    const gap = index.replace("1 current", "2 current");
+    expect(parseParkAlerts(gap)).toMatchObject({ complete: false, oneAlertMissing: true });
+    for (const html of [gap.replace("2 current", "3 current"), gap + notice("Other").replace("27082", "bad"),
+      "<p>There is 1 current park alert.</p>", gap.replace("2 current", "unknown")]) {
+      expect(parseParkAlerts(html).oneAlertMissing).toBe(false);
+    }
+    const stale = await fetchParkAlerts(async () => new Response(gap, { headers: { age: "1801" } }));
+    expect(stale).toMatchObject({ complete: false, oneAlertMissing: false });
+    const point = (await provider().fetchPoints()).points[0]!;
+    point.queensland!.collectedAt = new Date(now).toISOString();
+    point.queensland!.site = { ...point.queensland!.site!, reviewed: new Date(now).toISOString() };
+    const other = { ...feed, ...parseParkAlerts(gap.replace("Porcupine Gorge", "Other")) };
+    const clear = refreshQueensland(point, feed, now);
+    expect(campfireEligibility(refreshQueensland(clear, other, now), undefined, now)).toBe("ELIGIBLE");
+    for (const blocked of [refreshQueensland(point, other, now),
+      refreshQueensland(clear, { ...feed, ...parseParkAlerts(gap) }, now)]) {
+      expect(blocked.closureNotices).toHaveLength(1);
+      expect(campfireEligibility(blocked, undefined, now)).toBe("UNKNOWN");
+    }
+  });
+
+  it("retains the latest known notice until a complete poll clears it", () => {
+    const prior = { ...feed, ...parseParkAlerts(index) };
+    const next = { ...feed, ...parseParkAlerts(index.replace("1 current", "2 current").replace("27082", "122")) };
+    const retained = retainParkAlerts(next, prior);
+    expect(retained.alerts.map(a => a.id)).toEqual(["122", "27082"]);
+    expect(retainParkAlerts(next, retained).alerts).toHaveLength(2);
+    expect(retainParkAlerts(feed, retained).alerts).toEqual([]);
+  });
+
   it("keeps notices through incomplete responses and expires every source separately", async () => {
     const point = (await provider().fetchPoints()).points[0]!;
     point.queensland!.collectedAt = new Date(now).toISOString();
+    point.queensland!.site = { ...point.queensland!.site!, reviewed: new Date(now).toISOString() };
     expect(point.closureNotices?.[0]?.id).toBe("qpws-27082");
     expect(point.areas[0]?.banStatusText).toContain("fire prohibition");
     expect(refreshQueensland(point, { ...feed, complete: false }, now).closureNotices).toHaveLength(1);

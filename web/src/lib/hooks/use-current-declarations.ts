@@ -1,5 +1,5 @@
-import { qldExpiry, refreshQueensland, ruleExpiry, validQldFeed } from "../../../../shared/queensland.js";
-import { useQuery } from "@tanstack/react-query";
+import { type QldFeed, retainParkAlerts, qldExpiry, refreshQueensland, ruleExpiry, validQldFeed } from "../../../../shared/queensland.js";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseVictoriaFeed, siteExpiry, withDeclaration } from "../../../../shared/victoria.js";
 import { useEffect, useMemo, useReducer } from "react";
 import type { ForestPoint } from "../../../../shared/contracts.js";
@@ -21,6 +21,7 @@ export function useCurrentDeclarations(points: ForestPoint[]) {
       return feed;
     }
   });
+  const client = useQueryClient();
   const qld = useQuery({
     queryKey: ["queensland-restrictions"],
     enabled: points.some(p => p.state === "QLD"),
@@ -32,7 +33,7 @@ export function useCurrentDeclarations(points: ForestPoint[]) {
       if (!response.ok) throw new Error("Queensland restrictions unavailable");
       const feed: unknown = await response.json();
       if (!validQldFeed(feed)) throw new Error("Invalid Queensland response");
-      return feed;
+      return retainParkAlerts(feed, client.getQueryData<QldFeed>(["queensland-restrictions"]));
     }
   });
   const [revision, refresh] = useReducer(value => value + 1, 0);
