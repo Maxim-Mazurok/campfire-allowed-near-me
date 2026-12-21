@@ -1,4 +1,3 @@
-import { VictoriaCandidate } from "./VictoriaStatus";
 import { IconCurrentLocation, IconCar } from "@tabler/icons-react";
 import { Button, Group, Text } from "@mantine/core";
 import { getForestImpactSummary } from "../lib/app-domain-status";
@@ -85,6 +84,9 @@ const NearestSpotCard = ({
             {hasDrivingDistance ? " driving" : " straight-line"})
           </span>
         <InfoTooltip label={distanceTooltipLabel} width={250} iconSize={12} />
+        {fullForest?.victoria?.closureEvidence === "UNRECORDED" && (
+          <Text span size="xs" c="dimmed"> No closure recorded. Check access and signs on site.</Text>
+        )}
         {campingImpact && campingImpact !== "NONE" ? (
           <Text span size="xs" c="warning.8"> Camping impact: {campingImpact.toLowerCase()}. Check closure notices.</Text>
         ) : fullForest?.closureStatus === "PARTIAL" ? (
@@ -170,7 +172,6 @@ export const LocationStatusPanels = ({
           No legal campfire spot could be determined from currently mapped forests.
         </Text>
       )}
-      {userLocation && <VictoriaCandidate forests={allForests} />}
     </section>
   );
 };

@@ -14,6 +14,14 @@ export const currentDeclaration = (point: Point, now = Date.now()) => {
   return point.totalFireBanStatus;
 };
 
+export function hasClearVictoriaAccess(point: Point, now = Date.now()) {
+  const site = point.victoria;
+  return !!site && !site.accessCaution && point.closureStatus === "NONE" &&
+    !point.closureNotices?.length && !seasonalClosure(point.id, now) &&
+    !!site.siteVersion && Date.parse(site.siteVersion) <= now && now < siteExpiry(point) &&
+    (site.closureEvidence === "UNRECORDED" || (site.closureEvidence === "OPEN" && site.openConfirmed));
+}
+
 export const campfireEligibility = (point: Point, campingKey?: string, now = Date.now()) => {
   const state = point.state ?? "NSW";
   const campingClosed = point.closureImpactSummary
@@ -31,12 +39,9 @@ export const campfireEligibility = (point: Point, campingKey?: string, now = Dat
   if (declaration === "BANNED" || local === "BANNED") return "PROHIBITED";
   if (declaration !== "NOT_BANNED") return "UNKNOWN";
   if (state === "VIC") {
-    const evidence = point.victoria;
-    if (!evidence?.stateForest || evidence.accessCaution || point.facilities.campfireAllowed !== true ||
-        point.closureStatus !== "NONE" || point.totalFireBanDiagnostics?.lookupCode !== "MATCHED" ||
-        !(now < siteExpiry(point)) || Date.parse(evidence.siteVersion!) > now) return "UNKNOWN";
-    if (evidence.closureEvidence === "UNRECORDED") return "CHECK_ACCESS";
-    if (!evidence.openConfirmed || evidence.closureEvidence !== "OPEN") return "UNKNOWN";
+    if (!point.victoria?.stateForest || !hasClearVictoriaAccess(point, now) ||
+        point.facilities.campfireAllowed !== true ||
+        point.totalFireBanDiagnostics?.lookupCode !== "MATCHED") return "UNKNOWN";
   }
   if (local !== "NOT_BANNED") return "UNKNOWN";
   if (campingKey && point.facilities[campingKey] !== true) return "NO_CAMPING";

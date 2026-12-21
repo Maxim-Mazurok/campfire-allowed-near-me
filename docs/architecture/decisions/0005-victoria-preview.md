@@ -12,7 +12,7 @@ NSW forest bans describe a different jurisdiction from Victorian campsite rules.
 
 ## Decision
 
-Use DataVic Recreation Sites points, PLM25 State forest polygons and Vicmap CFA districts. Match an explicit CFA declaration for the Melbourne date. Keep standing permission, opening evidence and declaration freshness separate. Preserve points with incomplete evidence for browsing. Only verified records can rank. Append Victorian sites after scheduled NSW generation. When the closure fields are blank, allow a separate suggestion to verify access only if tenure, standing rules, freshness and district checks pass. Never label those suggestions legal. Refresh declarations separately through a Pages Function using a fixed upstream URL and a one-minute edge cache. Active clients check every two minutes.
+Use DataVic Recreation Sites points, PLM25 State forest polygons and Vicmap CFA districts. Match an explicit CFA declaration for the Melbourne date. Keep standing permission, opening evidence and declaration freshness separate. Preserve points with incomplete evidence for browsing. Only verified records can rank. Append Victorian sites after scheduled NSW generation. When DataVic supplies blank closure fields, presume access for both standard rankings only if tenure, standing rules, access, freshness and district checks pass. Disclose the assumption alongside the result. A missing status field, outstanding notice or unresolved condition excludes the site. Refresh declarations separately through a Pages Function using a fixed upstream URL and a one-minute edge cache. Active clients check every two minutes.
 
 ## Consequences
 

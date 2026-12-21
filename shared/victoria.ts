@@ -56,9 +56,8 @@ export function siteExpiry(point: PersistedForestPoint) {
 // Grannys Flat closes from the Thursday following the second Monday in June
 // through the Thursday preceding the first Tuesday in November (inclusive).
 export function seasonalClosure(id: string, now: number) {
-  const date = new TZDate(now, "Australia/Melbourne");
-  const year = date.getFullYear();
   if (id === "vic-recweb-4697") {
+    const year = new TZDate(now, "Australia/Melbourne").getFullYear();
     const june = new TZDate(year, 5, 1, "Australia/Melbourne");
     const november = new TZDate(year, 10, 1, "Australia/Melbourne");
     const start = june.setDate(11 + (8 - june.getDay()) % 7);

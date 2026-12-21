@@ -1,4 +1,4 @@
-import { isCampfireEligible } from "../../../shared/campfire-eligibility.js";
+import { hasClearVictoriaAccess, isCampfireEligible } from "../../../shared/campfire-eligibility.js";
 import type {
   ClosureTagKey,
   ForestPoint
@@ -64,7 +64,7 @@ export const matchesForestFilters = (
   const closureStatus = getForestClosureStatus(forest);
 
   if (config.closureStatusFilterMode === "OPEN" &&
-      (closureStatus !== "NONE" || (forest.state === "VIC" && !forest.victoria?.openConfirmed))) {
+      (closureStatus !== "NONE" || (forest.state === "VIC" && !hasClearVictoriaAccess(forest)))) {
     return false;
   }
 

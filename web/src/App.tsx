@@ -143,6 +143,7 @@ export const App = () => {
     nearestLegalCampfire, nearestLegalCampfireWithCamping, availableStates,
     stateFilter, setStateFilter, matchingForestIds, forests, routesError, quotaExhausted, hasDrivingRoutes
   } = useForestResults(payload, userLocation, filterConfig, avoidTolls, expired);
+  const presetsDisabled = !payload || (expired && !nearestLegalCampfire);
   const error = locationError ?? (payload ? null : queryErrorMessage);
 
   useSortFallback(hasDrivingRoutes, forestListSortOption, setForestListSortOption);
@@ -332,7 +333,7 @@ export const App = () => {
                 color="orange.9"
                 size="xs"
                 leftSection={<IconFlame size={14} />}
-                disabled={expired || !payload}
+                disabled={presetsDisabled}
                 onClick={() => applyFilterPreset("LEGAL_CAMPFIRE")}
                 data-testid="preset-legal-campfire"
               >
@@ -351,7 +352,7 @@ export const App = () => {
                 color="teal.9"
                 size="xs"
                 leftSection={<IconTent size={14} />}
-                disabled={expired || !payload}
+                disabled={presetsDisabled}
                 onClick={() => applyFilterPreset("LEGAL_CAMPFIRE_CAMPING")}
                 data-testid="preset-legal-campfire-camping"
               >

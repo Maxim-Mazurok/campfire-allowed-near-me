@@ -40,10 +40,13 @@ export const useForestResults = (
   const matchingForestIds = useMemo(
     () => new Set(
       stateFilteredForests
+        .filter(forest => !(expired && forest.state !== "VIC" &&
+          filterConfig.totalFireBanFilterMode === "NOT_BANNED" &&
+          filterConfig.solidFuelBanFilterMode === "NOT_BANNED"))
         .filter((forest) => matchesForestFilters(forest, filterConfig))
         .map((forest) => forest.id)
     ),
-    [stateFilteredForests, filterConfig]
+    [stateFilteredForests, filterConfig, expired]
   );
 
   // Select once, independent of the list filters and partial route coverage.

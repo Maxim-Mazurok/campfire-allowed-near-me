@@ -1,3 +1,4 @@
+import { campfireEligibility } from "../../../shared/campfire-eligibility.js";
 import { VictoriaAccess } from "./VictoriaStatus";
 import { IconCar, IconMapPinOff } from "@tabler/icons-react";
 import { Badge, Tooltip } from "@mantine/core";
@@ -79,7 +80,9 @@ export const ForestCardContent = memo(({
 
   const forestClosureStatus = getForestClosureStatus(forest);
   const impactSummary = getForestImpactSummary(forest);
-  const forestBanStatus = getForestBanStatus(forest.areas);
+  const decision = forest.state === "VIC" ? campfireEligibility(forest) : null;
+  const forestBanStatus = !decision ? getForestBanStatus(forest.areas)
+    : decision === "ELIGIBLE" ? "NOT_BANNED" : decision === "PROHIBITED" ? "BANNED" : "UNKNOWN";
   const forestBanScope = getForestBanScope(forest.areas);
   const forestBanStatusText = getForestBanStatusText(forest.areas);
   const hasCoordinates = forestHasCoordinates(forest);
@@ -139,7 +142,8 @@ export const ForestCardContent = memo(({
 
   const isVictoria = forest.state === "VIC";
   const solidFuelBadgeTooltip = isVictoria
-    ? forest.areas[0]?.banStatusText ?? "Check site restrictions in Victoria."
+    ? [forest.areas[0]?.banStatusText, forest.totalFireBanStatusText,
+        "Check local signs and conditions before lighting a fire."].join(". ")
     : forestBanStatus === "NOT_BANNED"
     ? `No Solid Fuel Fire Ban from Forestry Corp NSW.${forestBanScope === "OUTSIDE_CAMPS" ? " (Outside camping areas only.)" : ""} Campfires are only legal when both this ban AND Total Fire Ban are absent.`
     : forestBanStatus === "BANNED"
@@ -222,9 +226,7 @@ export const ForestCardContent = memo(({
               radius="xl"
               style={{ cursor: "pointer", textDecoration: "none", flexShrink: 0 }}
             >
-              {isVictoria && forestBanStatus === "NOT_BANNED"
-                ? "Site rules permit fires"
-                : getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
+              {getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
             </Badge>
             <InfoTooltip label={solidFuelBadgeTooltip} width={300} iconSize={12} />
           </span>

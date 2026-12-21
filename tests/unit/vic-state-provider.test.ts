@@ -170,16 +170,28 @@ describe("VictoriaStateProvider", () => {
     }
   });
 
-  it("distinguishes unrecorded closure from confirmed permission", async () => {
+  it("accepts a blank closure only with fresh, consistent access evidence", async () => {
     const { points } = await provider({ clos_stat: null }).fetchPoints();
     const site = points[0]!;
     expect(site.victoria?.openConfirmed).toBe(false);
-    expect(campfireEligibility(site)).toBe("CHECK_ACCESS");
+    expect(campfireEligibility(site)).toBe("ELIGIBLE");
     for (const fields of [{ clos_reas: "FIRE" }, { clos_open: "2026-11-01" },
       { vers_date: "2026-01-01" }, { comments: "Seasonal closure" }]) {
       const result = await provider({ clos_stat: null, ...fields }).fetchPoints();
       expect(campfireEligibility(result.points[0]!)).toBe("UNKNOWN");
     }
+  });
+
+  it.each([
+    ["Facilities include fireplaces and a wood-fired BBQ.", "ELIGIBLE"],
+    ["The hut was rebuilt after a bushfire.", "ELIGIBLE"],
+    ["No campfires. Picnic tables and fire pits are provided.", "PROHIBITED"],
+    ["Fires only in designated fireplaces.", "UNKNOWN"],
+    ["Campfires are not permitted during summer.", "UNKNOWN"],
+    ["Gas stoves only.", "UNKNOWN"]
+  ])("interprets %s", async (comments, expected) => {
+    const { points } = await provider({ comments, clos_stat: null }).fetchPoints();
+    expect(campfireEligibility(points[0]!, "camping_and_picnics")).toBe(expected);
   });
 
   it("rejects outer boundaries and holes", () => {

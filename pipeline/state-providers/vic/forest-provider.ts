@@ -1,3 +1,4 @@
+import { fireRule } from "./site-rules.js";
 import { declarationExpiry, accessMap, seasonalClosure } from "../../../shared/victoria.js";
 import type { PersistedForestPoint } from "../../../shared/contracts.js";
 import type { IStateProvider, StateProviderResult } from "../state-provider.js";
@@ -18,12 +19,14 @@ function mapSite(site: Site, stateForest: boolean, district: string | null,
   const closed = status === "FULL CLOSURE" || seasonalClosure(id, Date.now());
   const notice = closed || (status && status !== "OPEN") || description || start || end || reason;
   const openConfirmed = status === "OPEN" && !notice;
-  const access = ["access_dsc", "comments", "camping_c"].map(k => field(fields, k)).join(" ");
+  const access = ["access_dsc", "comments", "camping_c"].map(k => field(fields, k)).join(". ");
   const accessCaution = /seasonal|closure|closed|inaccessible|restricted access/i.test(access) ||
     ["vic-recweb-5300", "vic-recweb-5585"].includes(id) ? "Check seasonal or restricted access" : null;
-  const text = ["camping_c", "comments", "clos_desc"].map(key => field(fields, key)).join(" ");
-  const prohibited = /\bno (?:open |camp ?|wood )?fires?\b|\bfires? (?:are )?(?:not (?:allowed|permitted)|prohibited|banned)|campfires? (?:are )?(?:not (?:allowed|permitted)|prohibited|banned)/i.test(text);
-  const uncertain = /fire|stove|solid fuel|flame|charcoal/i.test(text);
+  const noClosure = !notice && (openConfirmed || fields.clos_stat === null || fields.clos_stat === "");
+  const clearAccess = noClosure && !accessCaution;
+  const rule = fireRule([access, description, reason].join(". "));
+  const prohibited = rule === "PROHIBITED";
+  const uncertain = rule === "REVIEW";
   const allowed = prohibited ? false : stateForest && !uncertain ? true : null;
   const fetched = Date.parse(forecast.fetchedAt);
   const validUntil = new Date(declarationExpiry(fetched, forecast.publishedAt ?? 0)).toISOString();
@@ -31,15 +34,15 @@ function mapSite(site: Site, stateForest: boolean, district: string | null,
   return {
     id, state: "VIC", source: "DataVic (DEECA) Recreation Sites and Vicmap, CFA",
     victoria: { stateForest, openConfirmed, accessCaution,
-      closureEvidence: closed ? "CLOSED" : notice || !("clos_stat" in fields) ? "CONFLICT"
+      closureEvidence: closed ? "CLOSED" : !noClosure ? "CONFLICT"
         : openConfirmed ? "OPEN" : "UNRECORDED", fetchedAt: forecast.fetchedAt, validUntil,
       sourceUrl: forecast.sourceUrl, siteVersion: field(fields, "vers_date") },
     forestName: name, forestUrl: accessMap, latitude, longitude, geocodeName: name,
     areas: [{
       areaName: district ?? "Victoria", areaUrl: rulesUrl, banScope: "ALL",
-      banStatus: prohibited ? "BANNED" : allowed && openConfirmed ? "NOT_BANNED" : "UNKNOWN",
+      banStatus: prohibited ? "BANNED" : allowed && clearAccess ? "NOT_BANNED" : "UNKNOWN",
       banStatusText: prohibited ? "Site prohibits campfires" : !stateForest ? "Land tenure unverified"
-        : uncertain ? "Check site fire restrictions" : !openConfirmed ? "Opening status unverified"
+        : uncertain ? "Check site fire restrictions" : !clearAccess ? "Check closure and access restrictions"
         : "State forest campfire rules apply"
     }],
     totalFireBanStatus: declaration?.banStatus ?? "UNKNOWN",
@@ -62,7 +65,7 @@ function mapSite(site: Site, stateForest: boolean, district: string | null,
     }] : [],
     closureTags: notice ? { CAMPING: true } : {},
     closureImpactSummary: {
-      campingImpact: closed ? "CLOSED" : openConfirmed ? "NONE" : "UNKNOWN",
+      campingImpact: closed ? "CLOSED" : clearAccess ? "NONE" : "UNKNOWN",
       access2wdImpact: "UNKNOWN", access4wdImpact: "UNKNOWN"
     }
   };

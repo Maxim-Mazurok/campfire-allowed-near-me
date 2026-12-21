@@ -122,7 +122,9 @@ test("an unknown Total Fire Ban keeps the marker but cannot produce a recommenda
   await clickForestMarker({ page, forestId: forest.id });
 });
 
-test("a blank Victorian closure is a separate lead and a refreshed ban removes it", async ({ page }) => {
+test("a blank Victorian closure ranks alongside NSW until a refreshed ban removes it", async ({ page }) => {
+  await page.clock.fastForward(61_000);
+  await page.context().setGeolocation({ latitude: -37.81, longitude: 144.96 });
   let calls = 0;
   let snapshots = 0;
   await page.route("**/api/victoria", async route => {
@@ -138,16 +140,17 @@ test("a blank Victorian closure is a separate lead and a refreshed ban removes i
   }};
   await page.route("**/forests-snapshot.json", route => {
     snapshots++;
-    return route.fulfill({ json: { ...snapshot, forests: [blank] } });
+    return route.fulfill({ json: { ...snapshot, forests: [forest, blank], fetchedAt: "2026-12-20T13:00:00Z" } });
   });
   await page.goto("/");
-  await expect(page.getByTestId("victoria-candidate")).toContainText("permission unconfirmed");
-  await expect(page.getByTestId("nearest-spot")).toHaveCount(0);
+  await expect(page.getByTestId("nearest-spot")).toContainText("Victorian Forest");
+  await expect(page.getByTestId("nearest-spot")).toContainText("also has camping");
+  await expect(page.getByTestId("forest-row").first()).toContainText("Campfire: allowed");
   await expect(page.getByText("No closure recorded", { exact: false }).last()).toBeVisible();
   await page.clock.fastForward(121_000);
   await expect.poll(() => calls).toBeGreaterThan(1);
-  await expect(page.getByTestId("victoria-candidate")).toHaveCount(0);
-  await expect(page.getByTestId("forest-row")).toContainText("Fire ban: active");
+  await expect(page.getByTestId("nearest-spot")).toContainText("Forest A");
+  await expect(page.getByTestId("forest-row").first()).toContainText("Fire ban: active");
   expect(snapshots).toBe(1);
   await page.getByRole("button", { name: /CFA & DataVic credits/ }).click();
   await expect(page.getByRole("dialog")).toContainText("Country Fire Authority");
