@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-20T20:55:02.748Z",
+  "generatedAt": "2026-12-21T13:43:29.185Z",
   "forestCount": 1330,
   "mappedForestCount": 1330,
-  "allowedCount": 441,
-  "bannedCount": 406,
+  "allowedCount": 364,
+  "bannedCount": 461,
   "warningCount": 11,
-  "elapsedSeconds": 0.2
+  "elapsedSeconds": 0.1
 }
