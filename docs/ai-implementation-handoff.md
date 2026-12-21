@@ -21,6 +21,8 @@ Hard policy constraints:
 - The Pages Function serves district declarations at `/api/victoria` every two minutes on active clients. The app expires CFA evidence at the earliest of Melbourne midnight, five minutes after retrieval and 15 minutes after publication. These are conservative application limits. Stale forecasts, unconfirmed openings and ambiguous tenure cannot qualify. Blank closure status with clear independent evidence can yield CHECK_ACCESS only. The daily site version expires after 36 hours. The production workflow merges only Victoria after NSW with `npm run generate:snapshot:vic`. Validate changes with the live preview and check provider warnings.
 - Validate using the live preview, `npm test` (includes type checking) and `./docs/architecture/validate.sh`. See [ADR 5](architecture/decisions/0005-victoria-preview.md).
 
+The map separates viewport culling in `VisibleForestMarkers` from individual marker rendering in `ForestMarker`. Open popups use the latest record by ID without remounting when declarations refresh. Load the Victorian credits dialog through `DeferredPanel` to keep modal code out of the initial bundle. Check with `npm run build` and the popup and refresh cases in `npm test`.
+
 ## Ongoing engineering guidance
 
 These are continuous standards (not a one-time phase plan):

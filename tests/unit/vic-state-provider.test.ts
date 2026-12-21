@@ -201,3 +201,26 @@ describe("VictoriaStateProvider", () => {
     expect(failed.points).toEqual([]);
   });
 });
+
+describe("Victoria production refresh", () => {
+  it("rejects stale, incomplete and previous-day declarations", async () => {
+    const { parseVictoriaFeed, districtNames } = await import("../../shared/victoria");
+    const valid = {
+      fetchedAt: new Date().toISOString(), publishedAt: Date.now() - 60_000,
+      districts: Object.fromEntries(districtNames.map(name => [name, "NOT_BANNED"]))
+    };
+    expect(parseVictoriaFeed(valid)).toEqual(valid);
+    expect(parseVictoriaFeed({ ...valid, districts: {} })).toBeNull();
+    expect(parseVictoriaFeed({ ...valid, publishedAt: Date.now() - 11 * 60_000 })).toBeNull();
+    expect(parseVictoriaFeed(valid, Date.now() + 300_000)).toBeNull();
+  });
+
+  it("checks the Grannys Flat closure in Melbourne local time", async () => {
+    const { seasonalClosure } = await import("../../shared/victoria");
+    const closed = (time: string) => seasonalClosure("vic-recweb-4697", Date.parse(time));
+    expect(closed("2026-06-10T13:59:59Z")).toBe(false);
+    expect(closed("2026-06-10T14:00:00Z")).toBe(true);
+    expect(closed("2026-10-29T12:59:59Z")).toBe(true);
+    expect(closed("2026-10-29T13:00:00Z")).toBe(false);
+  });
+});

@@ -84,14 +84,11 @@ test("Victoria expires independently while NSW and Victorian markers remain avai
     route.fulfill({ json: { ...snapshot, forests: [forest, victoria] } }));
   await page.goto("/");
   await expect(page.getByTestId("nearest-spot")).toContainText("Victorian Forest");
-  // Leaflet only mounts markers within the viewport. Pan to the Victorian site.
-  await page.evaluate(() => {
-    const map = (window as Window & { campfireLeafletMap: import("leaflet").Map }).campfireLeafletMap;
-    map.setView([-37.8, 145], 8, { animate: false });
-  });
+  await clickForestMarker({ page, forestId: victoria.id });
+  await expect(page.getByTestId("forest-popup-card")).toContainText("Fire ban: none");
   await page.clock.fastForward(31_000);
   await expect(page.getByTestId("nearest-spot")).toContainText("Forest A");
-  await clickForestMarker({ page, forestId: victoria.id });
+  await expect(page.getByTestId("forest-popup-card")).toContainText("Fire ban: unknown");
 });
 
 test("a selected state's eligible forest receives its route even with list filters", async ({ page }) => {
@@ -152,4 +149,7 @@ test("a blank Victorian closure is a separate lead and a refreshed ban removes i
   await expect(page.getByTestId("victoria-candidate")).toHaveCount(0);
   await expect(page.getByTestId("forest-row")).toContainText("Fire ban: active");
   expect(snapshots).toBe(1);
+  await page.getByRole("button", { name: /CFA & DataVic credits/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Country Fire Authority");
+  await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
 });
