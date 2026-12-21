@@ -1,3 +1,4 @@
+import { isFireNotice } from "../../../shared/queensland.js";
 import { QueenslandAccess } from "./QueenslandStatus";
 import { campfireEligibility } from "../../../shared/campfire-eligibility.js";
 import { VictoriaAccess } from "./VictoriaStatus";
@@ -142,6 +143,7 @@ export const ForestCardContent = memo(({
     "Routes are only estimated for the closest forests to limit Google Maps API costs.";
 
   const isQueensland = forest.state === "QLD";
+  const fireAlert = isQueensland && closureNotices.some(n => isFireNotice(n.title));
   const isVictoria = forest.state === "VIC";
   const solidFuelBadgeTooltip = isQueensland || isVictoria
     ? [forest.areas[0]?.banStatusText, forest.totalFireBanStatusText,
@@ -222,14 +224,14 @@ export const ForestCardContent = memo(({
               href={buildSolidFuelBanDetailsUrl(forest) ?? undefined}
               target="_blank"
               rel="noreferrer"
-              color={forestBanStatus === "NOT_BANNED" ? "green" : forestBanStatus === "BANNED" && forestBanScope === "OUTSIDE_CAMPS" ? "yellow" : forestBanStatus === "BANNED" ? "red" : "gray"}
+              color={fireAlert ? "red" : forestBanStatus === "NOT_BANNED" ? "green" : forestBanStatus === "BANNED" && forestBanScope === "OUTSIDE_CAMPS" ? "yellow" : forestBanStatus === "BANNED" ? "red" : "gray"}
               variant="light"
               size="sm"
               radius="xl"
               style={{ cursor: "pointer", textDecoration: "none", flexShrink: 0 }}
             >
               {isQueensland ? (forestBanStatus === "BANNED" ? "No campfires"
-                : forestBanStatus === "NOT_BANNED" ? "Fire rings only" : "Check QPWS")
+                : fireAlert ? "QPWS fire alert" : forestBanStatus === "NOT_BANNED" ? "Fire rings only" : "Check QPWS")
                 : getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
             </Badge>
             <InfoTooltip label={solidFuelBadgeTooltip} width={300} iconSize={12} />
@@ -360,6 +362,7 @@ export const ForestCardContent = memo(({
                     rel="noreferrer"
                   >
                     {cleanNoticeTitle(closureNotice.title)}
+                    {isQueensland && closureNotice.untilText && " · " + closureNotice.untilText}
                   </a>
                 ) : (
                   <span>{cleanNoticeTitle(closureNotice.title)}</span>

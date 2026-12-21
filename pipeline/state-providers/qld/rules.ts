@@ -51,7 +51,13 @@ camps("Bribie Island National Park and Recreation Area", "bribie-island", [
   [1491,"ocean-beach","RING"], [1492,"lime-pocket","RING"], [1493,"mission-point","RING"],
   [1494,"poverty-creek","RING"], [1496,"gallagher-point","RING"]
 ]);
-camps("D'Aguilar National Park", "daguilar", [[1520,"archer","RING"], [1521,"neurum-creek","RING"]]);
+camps("D'Aguilar National Park", "daguilar", [
+  [1511,"scrub-road-remote","RING"], [1512,"light-line-remote","RING"],
+  [1513,"dundas-road-remote","RING"], [1514,"northbrook-mountain-remote","RING"],
+  [1515,"lepidozamia-remote","RING"], [1516,"middle-kobble-remote","RING"],
+  [1517,"south-kobble-remote","RING"], [1518,"north-kobble-remote","RING"],
+  [1519,"england-creek-remote","RING"], [1520,"archer","RING"], [1521,"neurum-creek","RING"]
+]);
 camps("Benarkin State Forest", "benarkin", [[1522,"clancys","RING"], [1523,"emu-creek","RING"]]);
 camps("Bunya Mountains National Park", "bunya-mountains", [
   [1524,"dandabah","NO"], [1525,"westcott","RING"], [1526,"burtons-well","RING"]
@@ -64,6 +70,10 @@ camps("Sundown National Park", "sundown", [
 camps("Crows Nest National Park", "crows-nest", [[1614,"crows-nest-falls","BBQ"]]);
 
 // Whole-park restrictions and their specific exceptions.
+const moreton = "Moreton Island";
+const islandRules = "gheebulum-kunungai-moreton-island/camping";
+add([1497,1498,1505], moreton, islandRules, "NO");
+add([1499,1500,1501,1502,1503,1504,1506,1507], moreton, islandRules, "CONDITIONAL");
 const kgari = "K'gari, Great Sandy National Park";
 const permits = "kgari-fraser/camping/camping-permits-and-requirements";
 add([1393,1394,1395,1434,1435], kgari, permits, "RING");

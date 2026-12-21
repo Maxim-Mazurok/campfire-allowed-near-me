@@ -229,6 +229,11 @@ describe("QPWS campsite rules and park notices", () => {
     expect(refreshQueensland(point, { ...feed, complete: false }, now).closureNotices).toHaveLength(1);
     const candidate = refreshQueensland(point, feed, now);
     expect(campfireEligibility(candidate, undefined, now)).toBe("ELIGIBLE");
+    for (const changed of [{ ...feed, complete: false }, { ...feed, councils: {} }]) {
+      expect(campfireEligibility(refreshQueensland(candidate, changed, now), undefined, now)).toBe("UNKNOWN");
+    }
+    const banned = refreshQueensland(candidate, { ...feed, councils: { "MORETON BAY CITY": "BANNED" } }, now);
+    expect(campfireEligibility(banned, undefined, now)).toBe("PROHIBITED");
     expect(currentDeclaration(candidate, now + qldMaxAge)).toBe("UNKNOWN");
     expect(campfireEligibility(candidate, undefined, now + qldMaxAge)).toBe("UNKNOWN");
     expect(campfireEligibility(refreshQueensland(candidate, null, now), undefined, now)).toBe("UNKNOWN");
@@ -239,7 +244,7 @@ describe("QPWS campsite rules and park notices", () => {
     expect(campfireEligibility(refreshQueensland(point, { ...feed, checkedAt: expired }, expired), undefined, expired)).toBe("UNKNOWN");
   });
 
-  it.each([["1154","PROHIBITED"], ["1614","PROHIBITED"], ["9999","UNKNOWN"]])(
+  it.each([["1154","PROHIBITED"], ["1614","PROHIBITED"], ["9999","UNKNOWN"], ["1499","UNKNOWN"]])(
     "never promotes prohibited, barbecue-only or unmatched site %s", async (id, expected) => {
       const point = (await provider({ pfi: "11100900000" + id, missing: "park-alerts" }).fetchPoints()).points[0]!;
       expect(point.queensland?.alertsComplete).toBe(false);

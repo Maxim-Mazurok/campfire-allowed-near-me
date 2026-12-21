@@ -156,6 +156,7 @@ test("a blank Victorian closure ranks alongside NSW until a refreshed ban remove
   await expect(page.getByRole("dialog")).toContainText("Country Fire Authority");
   await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
 });
+
 test("Queensland independently withdraws a recommendation when QPWS issues a park alert", async ({ page }) => {
   let calls = 0;
   let snapshots = 0;
@@ -176,8 +177,9 @@ test("Queensland independently withdraws a recommendation when QPWS issues a par
   await expect(page.getByTestId("nearest-spot")).toContainText("Cedar Grove");
   await expect(page.getByTestId("nearest-spot")).toContainText("Provided fireplaces");
   await page.clock.fastForward(121_000);
-  await expect(page.getByRole("link", { name: "Fire prohibition", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Fire prohibition · Until tomorrow", exact: true })).toBeVisible();
   await expect(page.getByTestId("nearest-spot")).toHaveCount(0);
+  await expect(page.getByTestId("forest-row")).toContainText("QPWS fire alert");
   await expect(page.getByTestId("forest-row")).toContainText("QFD · no ban reported");
   expect(snapshots).toBe(1);
 });

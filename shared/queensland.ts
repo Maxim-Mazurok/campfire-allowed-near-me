@@ -49,6 +49,10 @@ export const ruleText = {
   UNKNOWN: "Campfire rules unverified"
 };
 
+export function isFireNotice(title: string) {
+  return /fire prohibition|fire ban|campfires? (?:prohibited|banned)/i.test(title);
+}
+
 function relevant(alert: ParkAlert, park: string, name: string) {
   const target = normalized(park);
   const label = normalized(name);
@@ -78,8 +82,8 @@ export function refreshQueensland<T extends PersistedForestPoint>(point: T, feed
     }
   }
   const prohibited = site?.rule === "NO" || site?.rule === "BBQ";
-  const fireAlert = notices.some(n => /fire prohibition|fire ban|campfires? (?:prohibited|banned)/i.test(n.title));
-  const rule = site && ruleExpiry(site) > now ? site.rule : "UNKNOWN";
+  const fireAlert = notices.some(n => isFireNotice(n.title));
+  const rule = site && Date.parse(site.reviewed) <= now && ruleExpiry(site) > now ? site.rule : "UNKNOWN";
   const updated = {
     ...point,
     queensland: { ...info, checkedAt: feed?.checkedAt, alertsComplete: feed?.complete ?? false },
