@@ -128,6 +128,7 @@ export interface QueenslandRule {
   park: string;
   url: string;
   rule: "NO" | "RING" | "BBQ" | "CONDITIONAL" | "UNKNOWN";
+  /** Last source check, retained for reference only. */
   reviewed: string;
 }
 

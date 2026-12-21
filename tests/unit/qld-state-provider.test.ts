@@ -252,7 +252,7 @@ describe("QPWS campsite rules and park notices", () => {
     expect(retainParkAlerts(feed, retained).alerts).toEqual([]);
   });
 
-  it("keeps notices through incomplete responses and expires every source separately", async () => {
+  it("keeps notices through incomplete responses and expires live and location evidence separately", async () => {
     const point = (await provider().fetchPoints()).points[0]!;
     point.queensland!.collectedAt = new Date(now).toISOString();
     point.queensland!.site = { ...point.queensland!.site!, reviewed: new Date(now).toISOString() };
@@ -271,9 +271,17 @@ describe("QPWS campsite rules and park notices", () => {
     expect(campfireEligibility(refreshQueensland(candidate, null, now), undefined, now)).toBe("UNKNOWN");
     const later = now + 36 * 3600_000;
     expect(campfireEligibility(refreshQueensland(candidate, { ...feed, checkedAt: later }, later), undefined, later)).toBe("UNKNOWN");
-    const expired = now + 31 * 86400_000;
-    point.queensland!.collectedAt = new Date(expired).toISOString();
-    expect(campfireEligibility(refreshQueensland(point, { ...feed, checkedAt: expired }, expired), undefined, expired)).toBe("UNKNOWN");
+  });
+
+  it("keeps standing rules beyond 30 days while respecting live restrictions", async () => {
+    const point = (await provider().fetchPoints()).points[0]!;
+    point.queensland!.collectedAt = new Date(now).toISOString();
+    point.queensland!.site = { ...point.queensland!.site!, reviewed: new Date(now - 365 * 86400_000).toISOString() };
+    const candidate = refreshQueensland(point, feed, now);
+    expect(candidate.areas[0]?.banStatusText).toContain("fire rings");
+    expect(campfireEligibility(candidate, undefined, now)).toBe("ELIGIBLE");
+    const restricted = refreshQueensland(candidate, { ...feed, ...parseParkAlerts(index) }, now);
+    expect(campfireEligibility(restricted, undefined, now)).toBe("UNKNOWN");
   });
 
   it.each([["1154","PROHIBITED"], ["1614","PROHIBITED"], ["9999","UNKNOWN"], ["1499","UNKNOWN"]])(

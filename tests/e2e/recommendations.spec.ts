@@ -161,7 +161,7 @@ test("Queensland independently withdraws a recommendation when QPWS issues a par
   let calls = 0;
   let snapshots = 0;
   const site = { park: "Amamoor State Forest", url: "https://parks.qld.gov.au/parks/amamoor/camping/cedar-grove",
-    rule: "RING", reviewed: snapshot.fetchedAt };
+    rule: "RING", reviewed: "2025-01-01T00:00:00Z" };
   const qld = { ...forest, state: "QLD", id: "qld-test", forestName: "Cedar Grove",
     queensland: { site, council: "Gympie", collectedAt: snapshot.fetchedAt } };
   await page.route("**/api/queensland", async route => {

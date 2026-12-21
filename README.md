@@ -60,7 +60,7 @@ Run `npm run generate:snapshot:states` with an existing NSW snapshot. The pipeli
 
 Queensland sites rank only for fires in provided fireplaces or rings under reviewed rules. Check access, signs and any fuel restrictions on site. If exactly one alert is missing from an otherwise readable, current index, recommendations show a warning and link to QPWS. Larger discrepancies, missing feeds, stale evidence and matching park notices still block recommendations.
 
-Run `npm run review:qld` for source pages due within 14 days or `npm run review:qld -- --all` for the full list. Check every listed site's rules and exceptions on each page before updating its UTC timestamp in `pipeline/state-providers/qld/reviews.json`. Unverified pages keep their old dates. A positive rule expires after 30 days. See [Queensland operations](docs/architecture/decisions/0006-queensland.md).
+Campground rules stay in effect until manually updated in `pipeline/state-providers/qld/rules.ts`. Source links and last-checked dates are for reference. Permanent changes may take time to appear. See [Queensland operations](docs/architecture/decisions/0006-queensland.md).
 
 ## Victoria
 

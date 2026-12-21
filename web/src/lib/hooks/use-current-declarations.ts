@@ -1,4 +1,4 @@
-import { type QldFeed, retainParkAlerts, qldExpiry, refreshQueensland, ruleExpiry, validQldFeed } from "../../../../shared/queensland.js";
+import { type QldFeed, retainParkAlerts, qldExpiry, refreshQueensland, validQldFeed } from "../../../../shared/queensland.js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseVictoriaFeed, siteExpiry, withDeclaration } from "../../../../shared/victoria.js";
 import { useEffect, useMemo, useReducer } from "react";
@@ -47,7 +47,7 @@ export function useCurrentDeclarations(points: ForestPoint[]) {
       if (point.state === "QLD" && point.queensland) {
         const info = point.queensland;
         point = refreshQueensland(point, feed, now);
-        for (const expiry of [qldExpiry(point), ruleExpiry(info.site), Date.parse(info.collectedAt) + 36 * 3600_000]) {
+        for (const expiry of [qldExpiry(point), Date.parse(info.collectedAt) + 36 * 3600_000]) {
           if (expiry > now) deadline = Math.min(deadline, expiry);
         }
         return point;

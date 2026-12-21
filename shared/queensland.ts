@@ -1,4 +1,4 @@
-import type { BanStatus, PersistedForestPoint, QueenslandRule } from "./contracts.js";
+import type { BanStatus, PersistedForestPoint } from "./contracts.js";
 
 export const qfdUrl = "https://www.fire.qld.gov.au/safety-education/using-fire-outdoors/fire-bans-and-restrictions";
 export const parkAlertsUrl = "https://parks.qld.gov.au/park-alerts";
@@ -49,10 +49,6 @@ export function qldExpiry(point: PersistedForestPoint) {
   return (point.queensland?.checkedAt ?? 0) + qldMaxAge;
 }
 
-export function ruleExpiry(site: QueenslandRule | null) {
-  return Date.parse(site?.reviewed ?? "") + 30 * 86400_000;
-}
-
 export const ruleText = {
   NO: "Campfires prohibited",
   BBQ: "Provided barbecues only",
@@ -95,7 +91,7 @@ export function refreshQueensland<T extends PersistedForestPoint>(point: T, feed
   }
   const prohibited = site?.rule === "NO" || site?.rule === "BBQ";
   const fireAlert = notices.some(n => isFireNotice(n.title));
-  const rule = site && Date.parse(site.reviewed) <= now && ruleExpiry(site) > now ? site.rule : "UNKNOWN";
+  const rule = site?.rule ?? "UNKNOWN";
   const oneAlertMissing = feed?.oneAlertMissing === true && !feed.complete && feed.alerts.length > 0;
   const updated = {
     ...point,
@@ -124,7 +120,6 @@ export function qldEligibility(point: PersistedForestPoint, now: number) {
   if (point.totalFireBanStatus === "BANNED") return "PROHIBITED";
   if (point.totalFireBanStatus !== "NOT_BANNED" || !info.council || (!info.alertsComplete && !info.oneAlertMissing) ||
       point.closureStatus !== "NONE" || point.closureNotices?.length || !info.site ||
-      !(Date.parse(info.collectedAt) <= now && now - Date.parse(info.collectedAt) < 36 * 3600_000) ||
-      !(Date.parse(info.site.reviewed) <= now && ruleExpiry(info.site) > now)) return "UNKNOWN";
+      !(Date.parse(info.collectedAt) <= now && now - Date.parse(info.collectedAt) < 36 * 3600_000)) return "UNKNOWN";
   return info.site.rule === "RING" ? "ELIGIBLE" : "UNKNOWN";
 }
