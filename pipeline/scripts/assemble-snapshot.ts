@@ -18,12 +18,10 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { TotalFireBanService } from "../services/total-fire-ban-service.js";
-import { normalizeForestLabel, slugify } from "../../shared/text-utils.js";
-import {
-  findBestForestNameMatch,
-  normalizeForestNameForMatch
-} from "../../shared/fuzzy-forest-match.js";
+import { slugify } from "../../shared/text-utils.js";
 import { getForestBanStatus } from "../../shared/forest-helpers.js";
+import { snapshotTime } from "../../shared/snapshot-time.js";
+import { validateSnapshot } from "./validate-snapshot.js";
 import {
   CLOSURE_TAG_DEFINITIONS,
   buildClosureTagsFromNotices,
@@ -32,7 +30,6 @@ import {
 } from "../../shared/closure-helpers.js";
 import {
   buildForestStatusKey,
-  buildMostRestrictiveBanByForest,
   normalizeBanStatusText
 } from "../../shared/ban-status-helpers.js";
 import { mergeMultiAreaForests } from "../../shared/forest-merge.js";
@@ -44,11 +41,7 @@ import {
   type FacilityMatchResult
 } from "../../shared/facility-matching.js";
 import type {
-  FacilityMatchDiagnostics,
-  FacilityValue,
-  ForestAreaWithForests,
   ForestClosureNotice,
-  ForestDirectorySnapshot,
   PersistedForestPoint,
   PersistedSnapshot
 } from "../../shared/contracts.js";
@@ -72,7 +65,7 @@ import {
   type EnrichClosuresData,
   type GeocodedForestEntry
 } from "../../shared/pipeline-types.js";
-import { readPipelineFile, writePipelineFile } from "./pipeline-io.js";
+import { readPipelineFile } from "./pipeline-io.js";
 import { SNAPSHOT_OUTPUT_PATH } from "./pipeline-config.js";
 import "dotenv/config";
 
@@ -85,42 +78,6 @@ const FIRE_BAN_ENTRY_URL = "https://www.forestrycorporation.com.au/visit/solid-f
 const UNKNOWN_FIRE_BAN_AREA_NAME = "Not listed on Solid Fuel Fire Ban pages";
 const UNKNOWN_FIRE_BAN_STATUS_TEXT = "Unknown (not listed on Solid Fuel Fire Ban pages)";
 const SOURCE_NAME = "Forestry Corporation NSW";
-
-// ---------------------------------------------------------------------------
-// Snapshot validation
-// ---------------------------------------------------------------------------
-
-const validateSnapshot = (snapshot: PersistedSnapshot): string[] => {
-  const errors: string[] = [];
-
-  if (!snapshot.forests.length) {
-    errors.push("Snapshot contains zero forests.");
-  }
-
-  const forestsWithCoordinates = snapshot.forests.filter(
-    (forest) => forest.latitude !== null && forest.longitude !== null
-  );
-  if (forestsWithCoordinates.length < 10) {
-    errors.push(
-      `Only ${forestsWithCoordinates.length} forests have coordinates (expected at least 10).`
-    );
-  }
-
-  const forestsWithBanStatus = snapshot.forests.filter(
-    (forest) => getForestBanStatus(forest.areas) !== "UNKNOWN"
-  );
-  if (forestsWithBanStatus.length < 10) {
-    errors.push(
-      `Only ${forestsWithBanStatus.length} forests have known ban status (expected at least 10).`
-    );
-  }
-
-  if (!snapshot.availableFacilities.length) {
-    errors.push("Snapshot has no facility definitions.");
-  }
-
-  return errors;
-};
 
 // ---------------------------------------------------------------------------
 // Main assembly
@@ -201,9 +158,6 @@ const main = async () => {
     byForestName
   );
 
-  // Build most restrictive ban by forest
-  const mostRestrictiveBanByForest = buildMostRestrictiveBanByForest(areas);
-
   // Total Fire Ban service for coordinate-based lookups
   const totalFireBanService = new TotalFireBanService();
   const totalFireBanSnapshot: TotalFireBanSnapshot = totalFireBanData.snapshot;
@@ -230,12 +184,6 @@ const main = async () => {
 
     for (const forestName of uniqueForestNames) {
       if (!forestName) continue;
-
-      const banSummary =
-        mostRestrictiveBanByForest.get(buildForestStatusKey(forestName)) ?? {
-          status: area.status,
-          statusText: normalizeBanStatusText(area.status, area.statusText)
-        };
 
       const facilityMatch =
         facilityAssignments.byFireBanForestName.get(forestName) ??
@@ -433,8 +381,7 @@ const main = async () => {
   // Build final snapshot
   const savedSnapshot: PersistedSnapshot = {
     schemaVersion: SNAPSHOT_FORMAT_VERSION,
-    fetchedAt: new Date().toISOString(),
-    stale: false,
+    ...snapshotTime(forestryData.fetchedAt, totalFireBanSnapshot.fetchedAt),
     sourceName: SOURCE_NAME,
     availableFacilities: directory.filters,
     availableClosureTags: CLOSURE_TAG_DEFINITIONS,

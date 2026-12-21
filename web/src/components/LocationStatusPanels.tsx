@@ -1,5 +1,6 @@
 import { IconCurrentLocation, IconCar } from "@tabler/icons-react";
 import { Button, Group, Text } from "@mantine/core";
+import { getForestImpactSummary } from "../lib/app-domain-status";
 import { InfoTooltip } from "./InfoTooltip";
 import type { ForestApiResponse, NearestForest } from "../lib/api";
 import {
@@ -12,6 +13,7 @@ import type { UserLocation } from "../lib/forests-query";
 import type { LocationSource } from "../lib/location-constants";
 
 export type LocationStatusPanelsProps = {
+  expired?: boolean;
   loading: boolean;
   payload: ForestApiResponse | null;
   userLocation: UserLocation | null;
@@ -35,6 +37,7 @@ const NearestSpotCard = ({
   avoidTolls: boolean;
 }) => {
   const fullForest = allForests.find((candidate) => candidate.id === forest.id);
+  const campingImpact = fullForest && getForestImpactSummary(fullForest).campingImpact;
   const forestUrl = fullForest?.forestUrl;
   const hasCoordinates = fullForest ? forestHasCoordinates(fullForest) : false;
   const navigationUrl = fullForest && hasCoordinates
@@ -77,15 +80,22 @@ const NearestSpotCard = ({
           )}
         </strong>{" "}
         <span className="muted" style={{ cursor: "help" }}>
-            ({formatDriveSummary(forest.distanceKm, forest.travelDurationMinutes)})
+            ({formatDriveSummary(forest.distanceKm, forest.travelDurationMinutes)}
+            {hasDrivingDistance ? " driving" : " straight-line"})
           </span>
         <InfoTooltip label={distanceTooltipLabel} width={250} iconSize={12} />
+        {campingImpact && campingImpact !== "NONE" ? (
+          <Text span size="xs" c="warning.8"> Camping impact: {campingImpact.toLowerCase()}. Check closure notices.</Text>
+        ) : fullForest?.closureStatus === "PARTIAL" ? (
+          <Text span size="xs" c="warning.8"> Partial closure. Check notices before visiting.</Text>
+        ) : null}
       </Text>
     </Group>
   );
 };
 
 export const LocationStatusPanels = ({
+  expired = false,
   loading,
   payload,
   userLocation,
@@ -127,8 +137,14 @@ export const LocationStatusPanels = ({
         <Text size="sm" c="dimmed">{locationLabel}</Text>
       </Group>
 
-      {nearestLegalCampfire ? (
+      {expired ? (
+        <Text size="sm" c="warning.8" role="alert" data-testid="nearest-empty">
+          Fire ban data is out of date. Map and list show the last snapshot.
+          Check current restrictions before lighting a fire.
+        </Text>
+      ) : nearestLegalCampfire ? (
         <div data-testid="nearest-spot">
+          <Text size="xs" c="dimmed">Ranked by straight-line distance</Text>
           <NearestSpotCard
             forest={nearestLegalCampfire}
             label="Closest legal campfire"

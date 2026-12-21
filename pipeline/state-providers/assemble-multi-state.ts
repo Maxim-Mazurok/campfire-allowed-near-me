@@ -13,8 +13,9 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import "dotenv/config";
-import type { PersistedSnapshot, PersistedForestPoint } from "../../shared/contracts.js";
-import type { IStateProvider } from "./state-provider.js";
+import type { PersistedSnapshot } from "../../shared/contracts.js";
+import { mergeStateResults } from "./merge-state-results.js";
+import type { StateProviderResult, IStateProvider } from "./state-provider.js";
 import { TasmaniaStateProvider } from "./tas/index.js";
 import { VictoriaStateProvider } from "./vic/index.js";
 import { QueenslandStateProvider } from "./qld/index.js";
@@ -58,14 +59,7 @@ const main = async () => {
   const baseline: PersistedSnapshot = JSON.parse(readFileSync(snapshotPath, "utf8"));
   console.log(`NSW baseline: ${baseline.forests.length} forests`);
 
-  // Tag NSW entries with state field (backward compat — some may not have it)
-  const nswPoints = baseline.forests.map((f) => ({
-    ...f,
-    state: f.state ?? ("NSW" as const),
-  }));
-
-  const allPoints: PersistedForestPoint[] = [...nswPoints];
-  const allWarnings = [...baseline.warnings];
+  const results: StateProviderResult[] = [];
 
   // Run all state providers
   const providers = buildProviders();
@@ -74,22 +68,17 @@ const main = async () => {
     try {
       const result = await provider.fetchPoints();
       console.log(`  → ${result.points.length} points, ${result.warnings.length} warnings`);
-      allPoints.push(...result.points);
-      allWarnings.push(...result.warnings);
+      results.push(result);
     } catch (err) {
       const msg = `${provider.stateName} provider failed: ${err instanceof Error ? err.message : String(err)}`;
       console.error(`  ERROR: ${msg}`);
-      allWarnings.push(msg);
+      results.push({ points: [], warnings: [msg] });
     }
   }
 
   // Write merged snapshot
-  const merged: PersistedSnapshot = {
-    ...baseline,
-    forests: allPoints,
-    warnings: allWarnings,
-  };
-
+  const merged = mergeStateResults(baseline, results);
+  const allPoints = merged.forests;
   writeFileSync(snapshotPath, JSON.stringify(merged, null, 2), "utf8");
   console.log(`\n✓ Merged snapshot written: ${allPoints.length} total points across all states`);
 

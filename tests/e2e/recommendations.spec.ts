@@ -1,0 +1,89 @@
+import { expect, test } from "@playwright/test";
+import { clickForestMarker } from "./app-helpers";
+import { buildForestCardFixture } from "../unit/forest-card-test-fixtures";
+
+const forest = buildForestCardFixture({
+  closureStatus: "NONE", closureNotices: [], facilities: { camping: true }
+});
+const snapshot = {
+  fetchedAt: "2026-12-20T12:59:00Z",
+  stale: false, sourceName: "NSW", availableFacilities: [], availableClosureTags: [],
+  matchDiagnostics: { unmatchedFacilitiesForests: [], fuzzyMatches: [] },
+  warnings: [], forests: [forest]
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date(snapshot.fetchedAt) });
+  await page.route("**/api/routes", route => route.fulfill({ json: { routes: {}, warnings: [] } }));
+});
+
+test("Sydney midnight suspends recommendations while preserving markers until refresh", async ({ page }) => {
+  let fetchedAt = snapshot.fetchedAt;
+  await page.route("**/forests-snapshot.json", route => route.fulfill({ json: { ...snapshot, fetchedAt } }));
+  await page.goto("/");
+  await expect(page.getByTestId("nearest-spot")).toContainText("Forest A");
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("alert")).toContainText("out of date");
+  await expect(page.getByTestId("nearest-spot")).toHaveCount(0);
+  await expect(page.getByTestId("preset-legal-campfire")).toBeDisabled();
+  await clickForestMarker({ page, forestId: forest.id });
+  await expect(page.getByTestId("forest-row")).toBeVisible();
+  fetchedAt = "2026-12-20T13:00:00Z";
+  await page.clock.fastForward(15 * 60_000);
+  await expect(page.getByTestId("nearest-spot")).toContainText("Forest A");
+  await expect(page.getByTestId("preset-legal-campfire")).toBeEnabled();
+});
+
+test("only loaded states can be selected and the last state remains visible", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(snapshot.fetchedAt));
+  await page.route("**/forests-snapshot.json", route => route.fulfill({ json: snapshot }));
+  await page.goto("/");
+  await page.getByTestId("advanced-filters-toggle").click();
+  await expect(page.getByText("VIC", { exact: true })).toHaveCount(0);
+  await page.getByText("NSW", { exact: true }).first().click();
+  await expect(page.getByTestId("forest-row")).toBeVisible();
+});
+
+test("partial camping closure is disclosed and suppresses the camping recommendation", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(snapshot.fetchedAt));
+  const partial = { ...forest, closureStatus: "PARTIAL",
+    closureImpactSummary: { campingImpact: "CLOSED", access2wdImpact: "NONE", access4wdImpact: "NONE" } };
+  await page.route("**/forests-snapshot.json", route =>
+    route.fulfill({ json: { ...snapshot, forests: [partial] } }));
+  await page.goto("/");
+  const spot = page.getByTestId("nearest-spot");
+  await expect(spot).toContainText("Camping impact: closed");
+  await expect(spot).not.toContainText("also has camping");
+});
+
+test("a selected state's eligible forest receives its route even with list filters", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(snapshot.fetchedAt));
+  const vic = { ...forest, state: "VIC", id: "vic", forestName: "Victorian Forest", latitude: -37.8 };
+  await page.route("**/forests-snapshot.json", route =>
+    route.fulfill({ json: { ...snapshot, forests: [forest, vic] } }));
+  await page.route("**/api/routes", route => {
+    const { destinations } = route.request().postDataJSON();
+    const routes = Object.fromEntries(destinations.map(({ id }: { id: string }) =>
+      [id, { distanceKm: 800, durationMinutes: 500 }]));
+    return route.fulfill({ json: { routes, warnings: [], quotaExhausted: false } });
+  });
+  await page.goto("/");
+  await page.getByTestId("advanced-filters-toggle").click();
+  await page.getByText("Banned", { exact: true }).first().click();
+  await expect(page.getByTestId("forest-row")).toHaveCount(0);
+  await page.getByText("NSW", { exact: true }).first().click();
+  const spot = page.getByTestId("nearest-spot");
+  await expect(spot).toContainText("Victorian Forest");
+  await expect(spot).toContainText("800.0 km");
+  await expect(spot).toContainText("driving");
+});
+
+test("an unknown Total Fire Ban keeps the marker but cannot produce a recommendation", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(snapshot.fetchedAt));
+  const unknown = { ...forest, totalFireBanStatus: "UNKNOWN", totalFireBanStatusText: "Unknown" };
+  await page.route("**/forests-snapshot.json", route =>
+    route.fulfill({ json: { ...snapshot, forests: [unknown] } }));
+  await page.goto("/");
+  await expect(page.getByTestId("nearest-empty")).toBeVisible();
+  await clickForestMarker({ page, forestId: forest.id });
+});

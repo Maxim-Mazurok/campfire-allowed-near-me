@@ -121,6 +121,7 @@ const main = () => {
 
   // --- Write output ---
   const data: ScrapeForestryData = {
+    fetchedAt: archive.pages[MAIN_FIRE_BAN_URL]!.fetchedAt,
     areas: areasWithForests,
     directory,
     warnings

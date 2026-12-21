@@ -33,8 +33,9 @@ Drag your location pin on the map, or click/tap anywhere on it, to recalculate d
 
 ### Advanced filters
 
-Tap **Show advanced filters** to narrow down forests by:
+Tap **Show filters** to narrow down forests by the following criteria.
 
+- **State or territory** — choose from regions with data in the current snapshot.
 - **Fire ban status** — filter by Solid Fuel Fire Ban or Total Fire Ban state.
 - **Closure status** — show only fully open forests, exclude fully closed ones, or find forests with active notices.
 - **Closure tags** — filter by notice type: road/trail access, camping, events, or operations/safety.
@@ -49,7 +50,9 @@ The warning icon (when visible) shows data quality diagnostics — mostly useful
 
 ## Data Freshness
 
-Forest data updates automatically twice a day (around 4–5 AM and 4–5 PM Sydney time). The header shows when the snapshot was last updated.
+Forest data updates automatically twice a day (around 4–5 AM and 4–5 PM Sydney time). The header shows when the older of the two ban sources was collected. At Sydney midnight, recommendations and legal presets pause until fresh data arrives. The previous map and list remain available with a warning. Active tabs check for updates every 15 minutes.
+
+Recommendations require both ban statuses to be clear and exclude fully closed forests. The camping recommendation also excludes records with a camping closure. Check partial closure notices for affected sites. The closest forest is ranked by straight-line distance. Driving estimates are shown separately when available.
 
 ## Disclaimer
 

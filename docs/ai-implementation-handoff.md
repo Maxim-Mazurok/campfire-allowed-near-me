@@ -25,7 +25,10 @@ These are continuous standards (not a one-time phase plan):
 
 ### Current implementation snapshot
 - Shared API and websocket contracts are now consumed from `shared/` by both API and web.
-- `App.tsx` has extracted dialog and domain helpers, plus dedicated `FilterPanel` and `ForestListPanel` components.
+- `useForestPreferences` manages saved filters and location. `useForestResults` selects candidates once by direct distance within loaded, selected states. It prioritises those IDs for routing and attaches estimates without reranking. Unrouted forests keep null driving metrics.
+- Preserve the original collection dates when replaying archives. Re-run both `parse-forestry` and `parse-total-fire-ban` to upgrade old checkpoints before assembly. The older ban timestamp determines expiry at Sydney midnight. The client rechecks on visibility changes and polls for a new snapshot every 15 minutes without unmounting the map.
+- Optional multi-state assembly keeps the NSW baseline and replaces other providers’ records and warnings on each run. Scheduled generation remains NSW only.
+- Verify with `npm run typecheck` and `npm test`. Browser coverage includes midnight expiry and recovery, selected-state route priority and marker availability.
 - Reconnecting websocket callback handling is stabilized with ref-based callback wiring.
 - Map/list rendering path now includes memoized `MapView` and `ForestListPanel` plus a memoized `ForestListItem` row.
 - `MapView` now uses `preferCanvas` and single-pass matched/unmatched marker partitioning to reduce marker overhead.

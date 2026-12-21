@@ -22,13 +22,14 @@ export interface PipelineStageOutput<T> {
 // ---------------------------------------------------------------------------
 
 export interface ScrapeForestryData {
+  fetchedAt: string;
   areas: ForestAreaWithForests[];
   directory: ForestDirectorySnapshot;
   warnings: string[];
 }
 
 export const SCRAPE_FORESTRY_STAGE = "scrape-forestry";
-export const SCRAPE_FORESTRY_VERSION = 1;
+export const SCRAPE_FORESTRY_VERSION = 2;
 
 // ---------------------------------------------------------------------------
 // Stage 1b: Scrape Closures
@@ -51,7 +52,7 @@ export interface ScrapeTotalFireBanData {
 }
 
 export const SCRAPE_TOTAL_FIRE_BAN_STAGE = "scrape-total-fire-ban";
-export const SCRAPE_TOTAL_FIRE_BAN_VERSION = 1;
+export const SCRAPE_TOTAL_FIRE_BAN_VERSION = 2;
 
 // ---------------------------------------------------------------------------
 // Stage 2: Geocode Forests

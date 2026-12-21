@@ -45,7 +45,7 @@ export const AppHeader = ({
           </div>
         </Group>
         <Group gap="xs" align="center" className="header-actions">
-          {snapshotFetchedAt ? (
+          {snapshotFetchedAt && Number.isFinite(Date.parse(snapshotFetchedAt)) ? (
             <Group gap={4} align="center" wrap="nowrap">
               <Text size="xs" c="dimmed" data-testid="snapshot-freshness">
                 Updated{" "}

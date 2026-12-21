@@ -6,6 +6,7 @@
  * No HTTP requests — feeds saved responses through TotalFireBanService via
  * a mock fetch implementation.
  */
+import { RATINGS_URL } from "../services/total-fire-ban-scraper.js";
 import { TotalFireBanService } from "../services/total-fire-ban-service.js";
 import {
   PIPELINE_PATHS,
@@ -55,6 +56,11 @@ const main = async () => {
 
   console.log(`[parse-total-fire-ban] Area statuses: ${snapshot.areaStatuses.length}`);
   console.log(`[parse-total-fire-ban] Geo areas: ${snapshot.geoAreas.length}`);
+
+  // Replaying yesterday's archive must not make yesterday's ban data current.
+  const ratings = archive.pages[RATINGS_URL];
+  if (!ratings) throw new Error("Missing archived RFS ratings");
+  snapshot.fetchedAt = ratings.fetchedAt;
 
   const data: ScrapeTotalFireBanData = { snapshot };
 

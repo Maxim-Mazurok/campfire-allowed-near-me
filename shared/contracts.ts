@@ -192,6 +192,8 @@ export interface ForestApiResponse {
 }
 
 export interface PersistedSnapshot {
+  /** Warnings appended by the optional state providers on the last run. */
+  providerWarnings?: string[];
   schemaVersion?: number;
   fetchedAt: string;
   stale: boolean;

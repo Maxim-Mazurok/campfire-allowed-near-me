@@ -1,66 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button, Group, Text } from "@mantine/core";
 import { IconFlame, IconTent, IconFilter } from "@tabler/icons-react";
 import { AppHeader } from "./components/AppHeader";
 import { AppFooter } from "./components/AppFooter";
 import { FilterPanel } from "./components/FilterPanel";
-import type { FilterPreset } from "./components/FilterPanel";
-import { ALL_STATES } from "./components/FilterPanel";
-import type { AustralianState } from "../../shared/contracts.js";
 import { ForestListPanel } from "./components/ForestListPanel";
 import { LocationStatusPanels } from "./components/LocationStatusPanels";
 import { MapView } from "./components/MapView";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { WarningsDialog } from "./components/WarningsDialog";
 import { InfoTooltip } from "./components/InfoTooltip";
-import { useDrivingRoutes, mergeDrivingRoutes } from "./lib/hooks/use-driving-routes";
 import { useLocation } from "./lib/hooks/use-refresh-and-location";
 import { useSortFallback } from "./lib/hooks/use-sort-fallback";
 import {
   buildForestsQueryKey,
   forestsQueryFn,
-  toLoadErrorMessage,
-  type UserLocation
+  toLoadErrorMessage
 } from "./lib/forests-query";
-import { findNearestLegalSpot, findNearestLegalCampfireWithCamping, computeForestsWithDistances } from "./lib/static-snapshot";
-import { SYDNEY_DEFAULT_LOCATION, type LocationSource } from "./lib/location-constants";
+import { useForestPreferences } from "./lib/hooks/use-forest-preferences";
 import {
-  type BanFilterMode,
-  type BanScopeFilterMode,
-  type ClosureStatusFilterMode,
   type FireBanForestSortColumn,
-  type ForestListSortOption,
   type SortDirection,
-  type TriStateMode,
-  type UserPreferences
 } from "./lib/app-domain-types";
 import {
   buildFacilitiesForestUrl,
   buildTotalFireBanDetailsUrl
 } from "./lib/app-domain-forest";
-import { matchesForestFilters, type ForestFilterConfig } from "./lib/forest-filter";
-import {
-  readUserPreferences,
-  writeUserPreferences
-} from "./lib/app-domain-preferences";
+import { useForestResults } from "./lib/hooks/use-forest-results";
+import { useSnapshotExpiry } from "./lib/hooks/use-snapshot-expiry";
+import type { ForestFilterConfig } from "./lib/forest-filter";
 import {
   renderFacilitiesMismatchWarningSummary,
   useWarningDialogData
 } from "./lib/hooks/use-warning-dialog-data";
 
 export const App = () => {
-  const initialPreferencesRef = useRef<UserPreferences | null>(null);
-  const getInitialPreferences = (): UserPreferences => {
-    if (initialPreferencesRef.current !== null) {
-      return initialPreferencesRef.current;
-    }
-
-    const preferences = readUserPreferences();
-    initialPreferencesRef.current = preferences;
-    return preferences;
-  };
-
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [warningsOpen, setWarningsOpen] = useState(false);
   const [fireBanForestTableOpen, setFireBanForestTableOpen] = useState(false);
@@ -68,84 +43,56 @@ export const App = () => {
     useState<FireBanForestSortColumn>("forestName");
   const [fireBanForestSortDirection, setFireBanForestSortDirection] =
     useState<SortDirection>("asc");
-  const [solidFuelBanFilterMode, setSolidFuelBanFilterMode] = useState<BanFilterMode>(
-    () => getInitialPreferences().solidFuelBanFilterMode ?? "ALL"
-  );
-  const [solidFuelBanScopeFilterMode, setSolidFuelBanScopeFilterMode] = useState<BanScopeFilterMode>(
-    () => getInitialPreferences().solidFuelBanScopeFilterMode ?? "ANYWHERE"
-  );
-  const [totalFireBanFilterMode, setTotalFireBanFilterMode] = useState<BanFilterMode>(
-    () => getInitialPreferences().totalFireBanFilterMode ?? "ALL"
-  );
-  const [closureStatusFilterMode, setClosureStatusFilterMode] = useState<ClosureStatusFilterMode>(
-    () => getInitialPreferences().closureStatusFilterMode ?? "ALL"
-  );
-  const [hasNoticesFilterMode, setHasNoticesFilterMode] = useState<TriStateMode>(
-    () => getInitialPreferences().hasNoticesFilterMode ?? "ANY"
-  );
-  const [facilityFilterModes, setFacilityFilterModes] = useState<Record<string, TriStateMode>>(
-    () => getInitialPreferences().facilityFilterModes ?? {}
-  );
-  const [closureTagFilterModes, setClosureTagFilterModes] = useState<Record<string, TriStateMode>>(
-    () => getInitialPreferences().closureTagFilterModes ?? {}
-  );
-  const [impactCampingFilterMode, setImpactCampingFilterMode] = useState<TriStateMode>(
-    () => getInitialPreferences().impactCampingFilterMode ?? "ANY"
-  );
-  const [impactAccess2wdFilterMode, setImpactAccess2wdFilterMode] = useState<TriStateMode>(
-    () => {
-      const stored = getInitialPreferences().impactAccess2wdFilterMode;
-      return stored === "ANY" || stored === undefined ? "EXCLUDE" : stored;
-    }
-  );
-  const [impactAccess4wdFilterMode, setImpactAccess4wdFilterMode] = useState<TriStateMode>(
-    () => {
-      const stored = getInitialPreferences().impactAccess4wdFilterMode;
-      return stored === "ANY" || stored === undefined ? "EXCLUDE" : stored;
-    }
-  );
-  const [userLocation, setUserLocation] = useState<UserLocation | null>(
-    () => getInitialPreferences().userLocation ?? SYDNEY_DEFAULT_LOCATION
-  );
-  const [locationSource, setLocationSource] = useState<LocationSource>(
-    () => getInitialPreferences().locationSource ?? (getInitialPreferences().userLocation ? "GEOLOCATION" : "DEFAULT_SYDNEY")
-  );
-  const [avoidTolls, setAvoidTolls] = useState<boolean>(
-    () => getInitialPreferences().avoidTolls ?? true
-  );
   const [hoveredForestId, setHoveredForestId] = useState<string | null>(null);
   const [hoveredAreaName, setHoveredAreaName] = useState<string | null>(null);
   const [advancedFiltersExpanded, setAdvancedFiltersExpanded] = useState(false);
-  const [forestListSortOption, setForestListSortOption] = useState<ForestListSortOption>(
-    () => getInitialPreferences().forestListSortOption ?? "DIRECT_DISTANCE_ASC"
-  );
-  const [stateFilter, setStateFilter] = useState<AustralianState[]>(ALL_STATES);
   const forestsQueryKey = useMemo(
     () => buildForestsQueryKey(),
     []
   );
   const forestsQuery = useQuery({
     queryKey: forestsQueryKey,
-    queryFn: forestsQueryFn()
+    queryFn: forestsQueryFn(),
+    refetchInterval: 15 * 60_000
   });
 
   const payload = forestsQuery.data ?? null;
-  const loading = forestsQuery.isFetching;
-  const handleSetUserLocation = (location: UserLocation | null) => {
-    setUserLocation(location);
-    if (location) {
-      setLocationSource("GEOLOCATION");
-    } else {
-      setUserLocation(SYDNEY_DEFAULT_LOCATION);
-      setLocationSource("DEFAULT_SYDNEY");
-    }
-  };
-
-  const handleMapPinLocation = (location: UserLocation) => {
-    setUserLocation(location);
-    setLocationSource("MAP_PIN");
-  };
-
+  const loading = forestsQuery.isPending;
+  const {
+    solidFuelBanFilterMode,
+    setSolidFuelBanFilterMode,
+    solidFuelBanScopeFilterMode,
+    setSolidFuelBanScopeFilterMode,
+    totalFireBanFilterMode,
+    setTotalFireBanFilterMode,
+    closureStatusFilterMode,
+    setClosureStatusFilterMode,
+    hasNoticesFilterMode,
+    setHasNoticesFilterMode,
+    facilityFilterModes,
+    closureTagFilterModes,
+    impactCampingFilterMode,
+    setImpactCampingFilterMode,
+    impactAccess2wdFilterMode,
+    setImpactAccess2wdFilterMode,
+    impactAccess4wdFilterMode,
+    setImpactAccess4wdFilterMode,
+    userLocation,
+    locationSource,
+    avoidTolls,
+    setAvoidTolls,
+    forestListSortOption,
+    setForestListSortOption,
+    handleSetUserLocation,
+    handleMapPinLocation,
+    setSingleFacilityMode,
+    toggleFacilityMode,
+    clearFacilityModes,
+    setSingleClosureTagMode,
+    toggleClosureTagMode,
+    clearClosureTagModes,
+    applyFilterPreset
+  } = useForestPreferences(payload);
   const {
     locationError,
     requestLocation
@@ -155,23 +102,8 @@ export const App = () => {
   });
   const queryErrorMessage = toLoadErrorMessage(forestsQuery.error);
 
-  const rawSnapshotForests = payload?.forests ?? [];
-
-  const rawForests = useMemo(
-    () => computeForestsWithDistances(rawSnapshotForests, userLocation),
-    [rawSnapshotForests, userLocation]
-  );
-
   const availableFacilities = useMemo(() => payload?.availableFacilities ?? [], [payload]);
   const availableClosureTags = useMemo(() => payload?.availableClosureTags ?? [], [payload]);
-
-  // Filter forests by selected states first
-  const stateFilteredForests = useMemo(
-    () => stateFilter.length === ALL_STATES.length
-      ? rawForests
-      : rawForests.filter((forest) => stateFilter.includes((forest.state ?? "NSW") as AustralianState)),
-    [rawForests, stateFilter]
-  );
 
   const filterConfig = useMemo<ForestFilterConfig>(() => ({
     solidFuelBanFilterMode,
@@ -201,213 +133,14 @@ export const App = () => {
     availableFacilities
   ]);
 
-  const matchingForestIds = useMemo(
-    () => new Set(
-      stateFilteredForests
-        .filter((forest) => matchesForestFilters(forest, filterConfig))
-        .map((forest) => forest.id)
-    ),
-    [stateFilteredForests, filterConfig]
-  );
-
-  // Always include the haversine-nearest legal candidates so the
-  // top panel always shows driving time, regardless of user filters.
-  const topPanelPriorityForestIds = useMemo(() => {
-    if (!userLocation) {
-      return new Set<string>();
-    }
-
-    const ids = new Set<string>();
-    const nearestCampfire = findNearestLegalSpot(rawForests, userLocation);
-    if (nearestCampfire) {
-      ids.add(nearestCampfire.id);
-    }
-    const nearestCampfireWithCamping = findNearestLegalCampfireWithCamping(
-      rawForests,
-      userLocation,
-      availableFacilities
-    );
-    if (nearestCampfireWithCamping) {
-      ids.add(nearestCampfireWithCamping.id);
-    }
-    return ids;
-  }, [rawForests, userLocation, availableFacilities]);
-
-  const { routesByForestId, routesLoading, routesError, quotaExhausted } = useDrivingRoutes({
-    userLatitude: userLocation?.latitude ?? null,
-    userLongitude: userLocation?.longitude ?? null,
-    forests: rawForests,
-    matchingForestIds,
-    priorityForestIds: topPanelPriorityForestIds,
-    avoidTolls
-  });
-
-  const forests = useMemo(
-    () => mergeDrivingRoutes(stateFilteredForests, routesByForestId),
-    [stateFilteredForests, routesByForestId]
-  );
-
-  const hasDrivingRoutes = Object.keys(routesByForestId).length > 0;
+  const expired = useSnapshotExpiry(payload);
+  const {
+    nearestLegalCampfire, nearestLegalCampfireWithCamping, availableStates,
+    stateFilter, setStateFilter, matchingForestIds, forests, routesError, quotaExhausted, hasDrivingRoutes
+  } = useForestResults(payload, userLocation, filterConfig, avoidTolls, expired);
+  const error = locationError ?? (payload ? null : queryErrorMessage);
 
   useSortFallback(hasDrivingRoutes, forestListSortOption, setForestListSortOption);
-
-  const nearestLegalCampfire = useMemo(
-    () => {
-      if (!userLocation) {
-        return null;
-      }
-
-      return findNearestLegalSpot(forests, userLocation);
-    },
-    [forests, userLocation]
-  );
-
-  const error = locationError ?? queryErrorMessage;
-
-  const nearestLegalCampfireWithCamping = useMemo(
-    () => {
-      if (!userLocation) {
-        return null;
-      }
-
-      return findNearestLegalCampfireWithCamping(forests, userLocation, availableFacilities);
-    },
-    [forests, userLocation, availableFacilities]
-  );
-
-  const facilitySignature = availableFacilities.map((facility) => facility.key).join("|");
-  const closureTagSignature = availableClosureTags.map((tag) => tag.key).join("|");
-
-  useEffect(() => {
-    if (!payload) {
-      return;
-    }
-
-    setFacilityFilterModes((current) => {
-      const next: Record<string, TriStateMode> = {};
-      for (const facility of availableFacilities) {
-        next[facility.key] = current[facility.key] ?? "ANY";
-      }
-      return next;
-    });
-  }, [payload, facilitySignature]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (!payload) {
-      return;
-    }
-
-    setClosureTagFilterModes((current) => {
-      const next: Record<string, TriStateMode> = {};
-      for (const closureTag of availableClosureTags) {
-        next[closureTag.key] = current[closureTag.key] ?? "ANY";
-      }
-      return next;
-    });
-  }, [payload, closureTagSignature]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    writeUserPreferences({
-      solidFuelBanFilterMode,
-      solidFuelBanScopeFilterMode,
-      totalFireBanFilterMode,
-      closureStatusFilterMode,
-      hasNoticesFilterMode,
-      facilityFilterModes,
-      closureTagFilterModes,
-      impactCampingFilterMode,
-      impactAccess2wdFilterMode,
-      impactAccess4wdFilterMode,
-      userLocation,
-      locationSource,
-      avoidTolls,
-      forestListSortOption
-    });
-  }, [
-    solidFuelBanFilterMode,
-    solidFuelBanScopeFilterMode,
-    totalFireBanFilterMode,
-    closureStatusFilterMode,
-    hasNoticesFilterMode,
-    facilityFilterModes,
-    closureTagFilterModes,
-    impactCampingFilterMode,
-    impactAccess2wdFilterMode,
-    impactAccess4wdFilterMode,
-    userLocation,
-    locationSource,
-    avoidTolls,
-    forestListSortOption
-  ]);
-
-  const setSingleFacilityMode = (key: string, mode: TriStateMode) => {
-    setFacilityFilterModes((current) => ({
-      ...current,
-      [key]: mode
-    }));
-  };
-
-  const toggleFacilityMode = (key: string, mode: Exclude<TriStateMode, "ANY">) => {
-    setFacilityFilterModes((current) => ({
-      ...current,
-      [key]: current[key] === mode ? "ANY" : mode
-    }));
-  };
-
-  const clearFacilityModes = () => {
-    setFacilityFilterModes((current) =>
-      Object.fromEntries(
-        Object.keys(current).map((key) => [key, "ANY"])
-      ) as Record<string, TriStateMode>
-    );
-  };
-
-  const setSingleClosureTagMode = (key: string, mode: TriStateMode) => {
-    setClosureTagFilterModes((current) => ({
-      ...current,
-      [key]: mode
-    }));
-  };
-
-  const toggleClosureTagMode = (key: string, mode: Exclude<TriStateMode, "ANY">) => {
-    setClosureTagFilterModes((current) => ({
-      ...current,
-      [key]: current[key] === mode ? "ANY" : mode
-    }));
-  };
-
-  const clearClosureTagModes = () => {
-    setClosureTagFilterModes((current) =>
-      Object.fromEntries(
-        Object.keys(current).map((key) => [key, "ANY"])
-      ) as Record<string, TriStateMode>
-    );
-  };
-
-  const applyFilterPreset = (preset: FilterPreset) => {
-    setSolidFuelBanFilterMode("NOT_BANNED");
-    setTotalFireBanFilterMode("NOT_BANNED");
-    setHasNoticesFilterMode("ANY");
-    clearClosureTagModes();
-    clearFacilityModes();
-    setImpactAccess2wdFilterMode("EXCLUDE");
-    setImpactAccess4wdFilterMode("EXCLUDE");
-
-    if (preset === "LEGAL_CAMPFIRE_CAMPING") {
-      setSolidFuelBanScopeFilterMode("CAMPS");
-      setClosureStatusFilterMode("OPEN");
-      const campingFacilityKey = availableFacilities.find(
-        (facility) => facility.iconKey === "camping"
-      )?.key;
-      if (campingFacilityKey) {
-        setSingleFacilityMode(campingFacilityKey, "INCLUDE");
-      }
-    } else {
-      setSolidFuelBanScopeFilterMode("ANYWHERE");
-      setClosureStatusFilterMode("OPEN");
-      setImpactCampingFilterMode("ANY");
-    }
-  };
 
   const matchingForests = useMemo(
     () => forests.filter((forest) => matchingForestIds.has(forest.id)),
@@ -488,6 +221,7 @@ export const App = () => {
       />
 
       <LocationStatusPanels
+        expired={expired}
         loading={loading}
         payload={payload}
         userLocation={userLocation}
@@ -543,6 +277,7 @@ export const App = () => {
       <section className={`layout${advancedFiltersExpanded ? "" : " layout--no-filters"}`}>
         {advancedFiltersExpanded ? (
           <FilterPanel
+            availableStates={availableStates}
             stateFilter={stateFilter}
             setStateFilter={setStateFilter}
             solidFuelBanFilterMode={solidFuelBanFilterMode}
@@ -586,6 +321,7 @@ export const App = () => {
                 color="orange.9"
                 size="xs"
                 leftSection={<IconFlame size={14} />}
+                disabled={expired || !payload}
                 onClick={() => applyFilterPreset("LEGAL_CAMPFIRE")}
                 data-testid="preset-legal-campfire"
               >
@@ -604,6 +340,7 @@ export const App = () => {
                 color="teal.9"
                 size="xs"
                 leftSection={<IconTent size={14} />}
+                disabled={expired || !payload}
                 onClick={() => applyFilterPreset("LEGAL_CAMPFIRE_CAMPING")}
                 data-testid="preset-legal-campfire-camping"
               >

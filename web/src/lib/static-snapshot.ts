@@ -1,4 +1,5 @@
 import { haversineDistanceKm } from "../../../shared/distance.js";
+import { getForestImpactSummary } from "./app-domain-status";
 import { getForestBanStatus } from "../../../shared/forest-helpers.js";
 import type {
   FacilityDefinition,
@@ -37,140 +38,67 @@ export const computeForestsWithDistances = (
     return {
       ...forest,
       directDistanceKm: computedDistanceKm,
-      distanceKm: computedDistanceKm
+      distanceKm: null,
+      travelDurationMinutes: null
     };
   });
 
   withDistances.sort((left, right) => {
-    if (left.distanceKm === null) return 1;
-    if (right.distanceKm === null) return -1;
-    return left.distanceKm - right.distanceKm;
+    if (left.directDistanceKm === null) return right.directDistanceKm === null ? 0 : 1;
+    if (right.directDistanceKm === null) return -1;
+    return left.directDistanceKm - right.directDistanceKm;
   });
 
   return withDistances;
 };
 
-export const findNearestLegalSpot = (
+type Origin = { latitude: number; longitude: number };
+
+export const isCampfireEligible = (forest: ForestPoint, campingKey?: string): boolean =>
+  getForestBanStatus(forest.areas) === "NOT_BANNED" &&
+  forest.totalFireBanStatus === "NOT_BANNED" &&
+  forest.closureStatus !== "CLOSED" &&
+  (!campingKey || (forest.facilities[campingKey] === true &&
+    getForestImpactSummary(forest).campingImpact !== "CLOSED"));
+
+// Only direct distances are comparable across the whole dataset. A route
+// estimate can supplement the winning record, but cannot change its rank.
+const nearestEligible = (
   forests: ForestPoint[],
-  userLocation?: { latitude: number; longitude: number }
+  origin?: Origin,
+  campingKey?: string
 ): NearestForest | null => {
-  let nearest: { forest: ForestPoint; effectiveDistanceKm: number } | null =
-    null;
-
+  let nearest: NearestForest | null = null;
+  let shortest = Infinity;
   for (const forest of forests) {
-    if (
-      getForestBanStatus(forest.areas) !== "NOT_BANNED" ||
-      forest.totalFireBanStatus === "BANNED" ||
-      forest.closureStatus === "CLOSED"
-    ) {
-      continue;
-    }
-
-    const effectiveDistanceKm =
-      forest.distanceKm ??
-      (userLocation &&
-      forest.latitude !== null &&
-      forest.longitude !== null
-        ? haversineDistanceKm(
-            userLocation.latitude,
-            userLocation.longitude,
-            forest.latitude,
-            forest.longitude
-          )
-        : null);
-
-    if (effectiveDistanceKm === null) {
-      continue;
-    }
-
-    if (!nearest || nearest.effectiveDistanceKm > effectiveDistanceKm) {
-      nearest = { forest, effectiveDistanceKm };
-    }
+    if (!isCampfireEligible(forest, campingKey)) continue;
+    const direct = forest.directDistanceKm ?? (
+      origin && forest.latitude !== null && forest.longitude !== null
+        ? haversineDistanceKm(origin.latitude, origin.longitude, forest.latitude, forest.longitude)
+        : null
+    );
+    if (direct === null || !Number.isFinite(direct) || direct >= shortest) continue;
+    shortest = direct;
+    nearest = {
+      id: forest.id,
+      forestName: forest.forestName,
+      distanceKm: forest.distanceKm ?? direct,
+      travelDurationMinutes: forest.travelDurationMinutes
+    };
   }
-
-  if (!nearest) {
-    return null;
-  }
-
-  const { forest } = nearest;
-
-  return {
-    id: forest.id,
-    forestName: forest.forestName,
-    distanceKm: forest.distanceKm ?? nearest.effectiveDistanceKm,
-    travelDurationMinutes: forest.travelDurationMinutes
-  };
+  return nearest;
 };
 
-/**
- * Find nearest legal campfire spot that also has camping facilities.
- * Uses same legality logic as findNearestLegalSpot but additionally
- * checks that the forest has a camping facility (determined by iconKey "camping").
- */
+export const findNearestLegalSpot = (forests: ForestPoint[], origin?: Origin) =>
+  nearestEligible(forests, origin);
+
 export const findNearestLegalCampfireWithCamping = (
   forests: ForestPoint[],
-  userLocation?: { latitude: number; longitude: number },
+  origin?: Origin,
   availableFacilities?: FacilityDefinition[]
-): NearestForest | null => {
-  const campingFacilityKey = availableFacilities?.find(
-    (facility) => facility.iconKey === "camping"
-  )?.key;
-
-  let nearest: { forest: ForestPoint; effectiveDistanceKm: number } | null =
-    null;
-
-  for (const forest of forests) {
-    if (
-      getForestBanStatus(forest.areas) !== "NOT_BANNED" ||
-      forest.totalFireBanStatus === "BANNED" ||
-      forest.closureStatus === "CLOSED"
-    ) {
-      continue;
-    }
-
-    const hasCamping = campingFacilityKey
-      ? forest.facilities[campingFacilityKey] === true
-      : forest.facilities.camping === true;
-
-    if (!hasCamping) {
-      continue;
-    }
-
-    const effectiveDistanceKm =
-      forest.distanceKm ??
-      (userLocation &&
-      forest.latitude !== null &&
-      forest.longitude !== null
-        ? haversineDistanceKm(
-            userLocation.latitude,
-            userLocation.longitude,
-            forest.latitude,
-            forest.longitude
-          )
-        : null);
-
-    if (effectiveDistanceKm === null) {
-      continue;
-    }
-
-    if (!nearest || nearest.effectiveDistanceKm > effectiveDistanceKm) {
-      nearest = { forest, effectiveDistanceKm };
-    }
-  }
-
-  if (!nearest) {
-    return null;
-  }
-
-  const { forest } = nearest;
-
-  return {
-    id: forest.id,
-    forestName: forest.forestName,
-    distanceKm: forest.distanceKm ?? nearest.effectiveDistanceKm,
-    travelDurationMinutes: forest.travelDurationMinutes
-  };
-};
+) => nearestEligible(forests, origin,
+  availableFacilities?.find((facility) => facility.iconKey === "camping")?.key ?? "camping"
+);
 
 const transformSnapshotToApiResponse = (
   snapshot: PersistedSnapshot

@@ -98,7 +98,8 @@ describe("forests query options", () => {
     const forestsWithDistances = computeForestsWithDistances(response.forests, location);
 
     expect(forestsWithDistances[0]?.forestName).toBe("Forest A");
-    expect(forestsWithDistances[0]?.distanceKm).toBeCloseTo(0, 0);
+    expect(forestsWithDistances[0]?.distanceKm).toBeNull();
+    expect(forestsWithDistances[0]?.directDistanceKm).toBeCloseTo(0, 0);
     expect(forestsWithDistances[0]?.travelDurationMinutes).toBeNull();
   });
 

@@ -19,11 +19,10 @@ import {
 } from "../lib/app-domain-constants";
 import type { AustralianState } from "../../../shared/contracts.js";
 
-export const ALL_STATES: AustralianState[] = ["NSW", "VIC", "QLD", "SA", "WA", "TAS", "NT", "ACT"];
-
 export type FilterPreset = "LEGAL_CAMPFIRE" | "LEGAL_CAMPFIRE_CAMPING";
 
 export type FilterPanelProps = {
+  availableStates: AustralianState[];
   stateFilter: AustralianState[];
   setStateFilter: Dispatch<SetStateAction<AustralianState[]>>;
   solidFuelBanFilterMode: BanFilterMode;
@@ -55,6 +54,7 @@ export type FilterPanelProps = {
 };
 
 export const FilterPanel = ({
+  availableStates,
   stateFilter,
   setStateFilter,
   solidFuelBanFilterMode,
@@ -111,15 +111,17 @@ export const FilterPanel = ({
           <div>
             <Group gap={4} mb={8}>
               <Title order={3} size="sm">State / Territory</Title>
-              <InfoTooltip label="Filter campgrounds by Australian state or territory. Deselecting all states shows nothing — keep at least one selected." position="right" />
+              <InfoTooltip label="Filter campgrounds by Australian state or territory. Only states with data are shown. Keep at least one selected." position="right" />
             </Group>
             <Chip.Group
               multiple
               value={stateFilter}
-              onChange={(values) => setStateFilter(values as AustralianState[])}
+              onChange={(values) => {
+                if (values.length) setStateFilter(values as AustralianState[]);
+              }}
             >
               <Group gap={4} wrap="wrap">
-                {ALL_STATES.map((s) => (
+                {availableStates.map((s) => (
                   <Chip key={s} value={s} size="xs" variant="outline">
                     {s}
                   </Chip>
