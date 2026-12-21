@@ -1,3 +1,4 @@
+import { QueenslandAccess } from "./QueenslandStatus";
 import { campfireEligibility } from "../../../shared/campfire-eligibility.js";
 import { VictoriaAccess } from "./VictoriaStatus";
 import { IconCar, IconMapPinOff } from "@tabler/icons-react";
@@ -80,7 +81,7 @@ export const ForestCardContent = memo(({
 
   const forestClosureStatus = getForestClosureStatus(forest);
   const impactSummary = getForestImpactSummary(forest);
-  const decision = forest.state === "VIC" ? campfireEligibility(forest) : null;
+  const decision = forest.state === "VIC" || forest.state === "QLD" ? campfireEligibility(forest) : null;
   const forestBanStatus = !decision ? getForestBanStatus(forest.areas)
     : decision === "ELIGIBLE" ? "NOT_BANNED" : decision === "PROHIBITED" ? "BANNED" : "UNKNOWN";
   const forestBanScope = getForestBanScope(forest.areas);
@@ -140,8 +141,9 @@ export const ForestCardContent = memo(({
     "Straight-line distance — driving route not calculated for this forest. " +
     "Routes are only estimated for the closest forests to limit Google Maps API costs.";
 
+  const isQueensland = forest.state === "QLD";
   const isVictoria = forest.state === "VIC";
-  const solidFuelBadgeTooltip = isVictoria
+  const solidFuelBadgeTooltip = isQueensland || isVictoria
     ? [forest.areas[0]?.banStatusText, forest.totalFireBanStatusText,
         "Check local signs and conditions before lighting a fire."].join(". ")
     : forestBanStatus === "NOT_BANNED"
@@ -150,7 +152,7 @@ export const ForestCardContent = memo(({
       ? `Solid Fuel Fire Ban in effect from Forestry Corp NSW.${forestBanScope === "OUTSIDE_CAMPS" ? " Applies outside designated camping areas." : forestBanScope === "INCLUDING_CAMPS" ? " Applies including within designated camping areas." : ""} All campfires prohibited regardless of Total Fire Ban status.`
       : "No data available from Forestry Corp NSW for this forest.";
 
-  const totalFireBanTooltip = isVictoria
+  const totalFireBanTooltip = isQueensland ? forest.totalFireBanStatusText : isVictoria
     ? `CFA district declaration — ${forest.totalFireBanStatusText}. ${forest.victoria && forest.totalFireBanStatus !== "UNKNOWN" ? "Checked " + new Date(forest.victoria.fetchedAt).toLocaleString() + ". " : ""}Check the site rules and closures separately.`
     : forest.totalFireBanStatus === "NOT_BANNED"
     ? "No Total Fire Ban from NSW RFS for this area. Campfires are only legal when both this ban AND the Solid Fuel Fire Ban are absent."
@@ -226,7 +228,9 @@ export const ForestCardContent = memo(({
               radius="xl"
               style={{ cursor: "pointer", textDecoration: "none", flexShrink: 0 }}
             >
-              {getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
+              {isQueensland ? (forestBanStatus === "BANNED" ? "No campfires"
+                : forestBanStatus === "NOT_BANNED" ? "Fire rings only" : "Check QPWS")
+                : getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
             </Badge>
             <InfoTooltip label={solidFuelBadgeTooltip} width={300} iconSize={12} />
           </span>
@@ -244,7 +248,7 @@ export const ForestCardContent = memo(({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="forest-area-link"
-                  title={isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
+                  title={isQueensland ? area.areaName : isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
                 >
                   {area.areaName}
                 </a>
@@ -254,7 +258,7 @@ export const ForestCardContent = memo(({
                   ref={createAreaHoverReference(area.areaName)}
                   className="muted forest-region-link"
                   data-testid="forest-area-link"
-                  title={isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
+                  title={isQueensland ? area.areaName : isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
                 >
                   {area.areaName}
                 </div>
@@ -273,12 +277,15 @@ export const ForestCardContent = memo(({
               radius="xl"
               style={{ cursor: "pointer", textDecoration: "none", flexShrink: 0 }}
             >
-              {getTotalFireBanStatusLabel(forest.totalFireBanStatus)}
+              {isQueensland ? (forest.totalFireBanStatus === "BANNED" ? "QFD restriction"
+                : forest.totalFireBanStatus === "NOT_BANNED" ? "QFD · no ban reported" : "QFD unverified")
+                : getTotalFireBanStatusLabel(forest.totalFireBanStatus)}
             </Badge>
             <InfoTooltip label={totalFireBanTooltip} width={300} iconSize={12} />
           </span>
         </div>
 
+        {isQueensland && <QueenslandAccess forest={forest} />}
         {isVictoria && <VictoriaAccess forest={forest} />}
         {closureBadgeLabel ? (
           <div className="forest-header-line forest-header-line--end">

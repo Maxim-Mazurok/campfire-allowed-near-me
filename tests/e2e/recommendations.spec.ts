@@ -156,3 +156,28 @@ test("a blank Victorian closure ranks alongside NSW until a refreshed ban remove
   await expect(page.getByRole("dialog")).toContainText("Country Fire Authority");
   await expect(page.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
 });
+test("Queensland independently withdraws a recommendation when QPWS issues a park alert", async ({ page }) => {
+  let calls = 0;
+  let snapshots = 0;
+  const site = { park: "Amamoor State Forest", url: "https://parks.qld.gov.au/parks/amamoor/camping/cedar-grove",
+    rule: "RING", reviewed: snapshot.fetchedAt };
+  const qld = { ...forest, state: "QLD", id: "qld-test", forestName: "Cedar Grove",
+    queensland: { site, council: "Gympie", collectedAt: snapshot.fetchedAt } };
+  await page.route("**/api/queensland", async route => {
+    const checkedAt = await page.evaluate(() => Date.now());
+    const alerts = ++calls === 1 ? [] : [{ id: "123", title: "Fire prohibition", parks: [site.park], dates: "Until tomorrow" }];
+    await route.fulfill({ json: { checkedAt, complete: true, councils: { GYMPIE: "NOT_BANNED" }, alerts } });
+  });
+  await page.route("**/forests-snapshot.json", route => {
+    snapshots++;
+    return route.fulfill({ json: { ...snapshot, forests: [qld] } });
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("nearest-spot")).toContainText("Cedar Grove");
+  await expect(page.getByTestId("nearest-spot")).toContainText("Provided fireplaces");
+  await page.clock.fastForward(121_000);
+  await expect(page.getByRole("link", { name: "Fire prohibition", exact: true })).toBeVisible();
+  await expect(page.getByTestId("nearest-spot")).toHaveCount(0);
+  await expect(page.getByTestId("forest-row")).toContainText("QFD · no ban reported");
+  expect(snapshots).toBe(1);
+});

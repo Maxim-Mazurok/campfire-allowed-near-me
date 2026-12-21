@@ -1,5 +1,7 @@
 # Queensland (QLD) — Data Source Research Report
 
+> Historical research. [ADR 6](../architecture/decisions/0006-queensland.md) supersedes the Queensland recommendations below. The production provider reads both QFD declaration layers directly.
+
 > For VIC and QLD, the [December 2026 source review](09-vic-qld-source-review.md) supersedes the earlier recommendations below, including feed licensing and ban logic.
 
 ## Overview

@@ -40,7 +40,7 @@ export const useForestResults = (
   const matchingForestIds = useMemo(
     () => new Set(
       stateFilteredForests
-        .filter(forest => !(expired && forest.state !== "VIC" &&
+        .filter(forest => !(expired && forest.state !== "VIC" && forest.state !== "QLD" &&
           filterConfig.totalFireBanFilterMode === "NOT_BANNED" &&
           filterConfig.solidFuelBanFilterMode === "NOT_BANNED"))
         .filter((forest) => matchesForestFilters(forest, filterConfig))
@@ -51,7 +51,7 @@ export const useForestResults = (
 
   // Select once, independent of the list filters and partial route coverage.
   const { nearest, camping, priorityForestIds } = useMemo(() => {
-    const candidates = expired ? stateFilteredForests.filter(f => f.state === "VIC") : stateFilteredForests;
+    const candidates = expired ? stateFilteredForests.filter(f => f.state === "VIC" || f.state === "QLD") : stateFilteredForests;
     const nearest = !userLocation ? null :
       findNearestLegalSpot(candidates, userLocation);
     const camping = !userLocation ? null :

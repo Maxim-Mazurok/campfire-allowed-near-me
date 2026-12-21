@@ -1,3 +1,4 @@
+import { qldExpiry, refreshQueensland, ruleExpiry, validQldFeed } from "../../../../shared/queensland.js";
 import { useQuery } from "@tanstack/react-query";
 import { parseVictoriaFeed, siteExpiry, withDeclaration } from "../../../../shared/victoria.js";
 import { useEffect, useMemo, useReducer } from "react";
@@ -20,13 +21,36 @@ export function useCurrentDeclarations(points: ForestPoint[]) {
       return feed;
     }
   });
+  const qld = useQuery({
+    queryKey: ["queensland-restrictions"],
+    enabled: points.some(p => p.state === "QLD"),
+    refetchInterval: 2 * 60_000,
+    refetchOnWindowFocus: "always",
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch("/api/queensland", { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+      if (!response.ok) throw new Error("Queensland restrictions unavailable");
+      const feed: unknown = await response.json();
+      if (!validQldFeed(feed)) throw new Error("Invalid Queensland response");
+      return feed;
+    }
+  });
   const [revision, refresh] = useReducer(value => value + 1, 0);
   const { forests, deadline } = useMemo(() => {
     let deadline = Infinity;
     const now = Date.now();
+    const feed = !qld.isError && validQldFeed(qld.data, now) ? qld.data : null;
     const forests = points.map(original => {
       let point = original;
       if (!point.state || point.state === "NSW") return point;
+      if (point.state === "QLD" && point.queensland) {
+        const info = point.queensland;
+        point = refreshQueensland(point, feed, now);
+        for (const expiry of [qldExpiry(point), ruleExpiry(info.site), Date.parse(info.collectedAt) + 36 * 3600_000]) {
+          if (expiry > now) deadline = Math.min(deadline, expiry);
+        }
+        return point;
+      }
       if (point.state === "VIC" && point.victoria) {
         if (data) point = withDeclaration(point, data);
         if (isError) point = { ...point, totalFireBanStatus: "UNKNOWN", totalFireBanStatusText: "CFA unavailable" };
@@ -47,11 +71,11 @@ export function useCurrentDeclarations(points: ForestPoint[]) {
       };
     });
     return { forests, deadline };
-  }, [points, revision, data, isError]);
+  }, [points, revision, data, isError, qld.data, qld.isError]);
 
   useEffect(() => {
     if (!Number.isFinite(deadline)) return;
-    const timer = window.setTimeout(refresh, Math.max(0, deadline - Date.now()));
+    const timer = window.setTimeout(refresh, Math.min(2_147_483_647, Math.max(0, deadline - Date.now())));
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearTimeout(timer);

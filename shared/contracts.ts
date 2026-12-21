@@ -124,7 +124,21 @@ export interface ForestAreaReference {
   banScope: SolidFuelBanScope;
 }
 
+export interface QueenslandRule {
+  park: string;
+  url: string;
+  rule: "NO" | "RING" | "BBQ" | "CONDITIONAL" | "UNKNOWN";
+  reviewed: string;
+}
+
 export interface ForestPoint {
+  queensland?: {
+    council: string | null;
+    site: QueenslandRule | null;
+    collectedAt: string;
+    checkedAt?: number;
+    alertsComplete?: boolean;
+  };
   id: string;
   /** ISO 3166-2:AU state/territory code. Defaults to "NSW" for backward compatibility. */
   state?: AustralianState;

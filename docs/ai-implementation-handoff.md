@@ -18,7 +18,7 @@ Hard policy constraints:
 
 - Keep recommendation decisions in `shared/campfire-eligibility.ts`. Missing state means NSW. States without verified eligibility rules stay browse-only.
 - Use `npm run preview:vic` to refresh the isolated NSW + Victoria preview. The provider batches nearby points into PLM25 spatial queries to limit transfer and checks polygon boundaries locally. It uses DataVic coordinates directly and leaves the NSW coordinate cache alone.
-- The Pages Function serves district declarations at `/api/victoria` every two minutes on active clients. The app expires CFA evidence at the earliest of Melbourne midnight, five minutes after retrieval and 15 minutes after publication. These are conservative application limits. Stale forecasts and ambiguous tenure cannot qualify. Treat a blank closure status as presumed access only when there are no conflicting fields, notices or access cautions. Keep the disclosure on both the site and nearest result. Test mixed-state ranking and CFA changes with npm test. The daily site version expires after 36 hours. The production workflow merges only Victoria after NSW with `npm run generate:snapshot:vic`. Validate changes with the live preview and check provider warnings.
+- The Pages Function serves district declarations at `/api/victoria` every two minutes on active clients. The app expires CFA evidence at the earliest of Melbourne midnight, five minutes after retrieval and 15 minutes after publication. These are conservative application limits. Stale forecasts and ambiguous tenure cannot qualify. Treat a blank closure status as presumed access only when there are no conflicting fields, notices or access cautions. Keep the disclosure on both the site and nearest result. Test mixed-state ranking and CFA changes with npm test. The daily site version expires after 36 hours. The production workflow merges Victoria and Queensland independently after NSW with `npm run generate:snapshot:states`. Validate changes with the live preview and check provider warnings.
 - Validate using the live preview, `npm test` (includes type checking) and `./docs/architecture/validate.sh`. See [ADR 5](architecture/decisions/0005-victoria-preview.md).
 
 The map separates viewport culling in `VisibleForestMarkers` from individual marker rendering in `ForestMarker`. Open popups use the latest record by ID without remounting when declarations refresh. Load the Victorian credits dialog through `DeferredPanel` to keep modal code out of the initial bundle. Check with `npm run build` and the popup and refresh cases in `npm test`.
@@ -154,3 +154,7 @@ After coding:
 2. How should conflicting source signals be prioritized and surfaced?
 3. What is acceptable latency budget for first meaningful response?
 4. Which LLM enrichments are worth running synchronously vs asynchronously?
+
+## Queensland
+
+Keep QFD council geometry in the pipeline. Bounding boxes limit detailed polygon checks. The browser refreshes small declaration and QPWS notice records together via `/api/queensland` every two minutes. Verify source counts and production responses after changing the parser. The site rule review process and expiry are documented in [ADR 6](architecture/decisions/0006-queensland.md). Validate with `npm test` including typecheck and the independent alert refresh browser test, then run the production build.

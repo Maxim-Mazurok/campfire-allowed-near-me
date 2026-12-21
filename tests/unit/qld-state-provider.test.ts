@@ -1,18 +1,10 @@
-/**
- * Unit tests for the Queensland (QLD) state provider
- *
- * Tests cover:
- * - campgrounds-scraper: letter page parsing, campground page meta tag parsing
- *   (geo.position, parks.campfires, parks.facilities)
- * - fire-ban-provider: BOM fire danger → ban status mapping
- * - forest-provider: integration of campground data + fire danger
- * - Edge cases: missing coordinates, no campfire meta, network errors
- */
-
+import { parseParkAlerts } from "../../pipeline/state-providers/qld/park-alerts.js";
+import { campfireEligibility, currentDeclaration } from "../../shared/campfire-eligibility.js";
+import { refreshQueensland, validQldFeed, qldMaxAge, type QldFeed } from "../../shared/queensland.js";
 import { describe, expect, it, vi } from "vitest";
 import { parseCampgroundLinksFromPage } from "../../pipeline/state-providers/qld/campgrounds-scraper-testable.js";
 import { fetchQldCampground } from "../../pipeline/state-providers/qld/campgrounds-scraper.js";
-import { fireDangerToBanStatus } from "../../pipeline/state-providers/qld/fire-ban-provider.js";
+import { localStatus } from "../../pipeline/state-providers/qld/fire-ban-provider.js";
 import { QueenslandStateProvider } from "../../pipeline/state-providers/qld/forest-provider.js";
 
 // ---------------------------------------------------------------------------
@@ -52,62 +44,6 @@ const buildCampgroundPage = (opts: {
 </body>
 </html>`;
 };
-
-const buildBomResponse = (
-  districts: Array<{ distName: string; fireDanger: string }>
-) => ({
-  features: districts.map((d) => ({
-    attributes: {
-      DIST_NAME: d.distName,
-      STATE_CODE: "QLD",
-      FireDanger: d.fireDanger,
-      Forecast_Period: 1,
-      Start_Time: new Date().toISOString(),
-    },
-    geometry: {
-      rings: [
-        [
-          [152.0, -27.5],
-          [154.0, -27.5],
-          [154.0, -25.0],
-          [152.0, -25.0],
-          [152.0, -27.5],
-        ],
-      ],
-    },
-  })),
-});
-
-// ---------------------------------------------------------------------------
-// Fire ban provider tests (BOM danger → ban status)
-// ---------------------------------------------------------------------------
-
-describe("fireDangerToBanStatus (QLD)", () => {
-  it.each([
-    ["Catastrophic", "BANNED"],
-    ["Extreme", "BANNED"],
-    ["Severe", "UNKNOWN"],
-    ["Very High", "UNKNOWN"],
-    ["High", "NOT_BANNED"],
-    ["Moderate", "NOT_BANNED"],
-    ["No Rating", "NOT_BANNED"],
-  ])("%s → %s", (danger, expected) => {
-    expect(fireDangerToBanStatus(danger).status).toBe(expected);
-  });
-
-  it("returns UNKNOWN for null fire danger", () => {
-    expect(fireDangerToBanStatus(null).status).toBe("UNKNOWN");
-  });
-
-  it("returns warning text for inaccessible QFES data on Extreme", () => {
-    const result = fireDangerToBanStatus("Extreme");
-    expect(result.warning).toContain("QLD TFB data unavailable");
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Campground scraper tests
-// ---------------------------------------------------------------------------
 
 describe("campgrounds A-Z scraper", () => {
   it("parses campground URLs from letter page HTML", async () => {
@@ -218,176 +154,95 @@ describe("campgrounds A-Z scraper", () => {
     expect(result).toBeNull();
   });
 });
+const now = Date.parse("2026-12-22T00:00:00Z");
+const clear = { HASFIREBAN: "No Fire Ban", DATE_FROM: null, DATE_TO: null };
+const notice = (park: string) => `<dl class="calendar"><dd>
+<h4><a href="https://parks.qld.gov.au/park-alerts/27082">Fire prohibition</a></h4>
+<dl><dd>Until 15 January</dd></dl><ul class="parks"><li>${park}</li></ul></dd></dl>`;
+const index = "<p>There is 1 current park alert.</p>" + notice("Porcupine Gorge National Park");
 
-// ---------------------------------------------------------------------------
-// QueenslandStateProvider integration tests
-// ---------------------------------------------------------------------------
+function provider({ x = 153, copies = 1, emergency = "No", flag = clear.HASFIREBAN,
+  duplicate = false, pfi = "111009000001226", missing = "" } = {}) {
+  const geometry = { type: "Polygon", coordinates: [[[152,-28],[154,-28],[154,-26],[152,-26],[152,-28]]] };
+  const council = { SHIRE_NAME: "Moreton Bay Regional" };
+  return new QueenslandStateProvider(async url => {
+    const path = String(url);
+    if (missing && path.includes(missing)) throw Error("Unavailable");
+    if (path.includes("park-alerts")) return new Response(index);
+    if (path.includes("PhysicalInfrastructure")) return Response.json({ features: [{
+      attributes: { feature_type: "Camping Ground", attribute_source: "Department of Environment, Science and Innovation",
+        pfi, name: "Pyramid Camping Area" }, geometry: { x, y: -27 }
+    }] });
+    if (path.includes("StateOfEmergency")) return Response.json({ features: [
+      { attributes: { LGA_Name: "Moreton Bay City", InStateOfEmergency: emergency } }
+    ] });
+    if (path.includes("geojson")) return Response.json({ features: Array(copies).fill({ type: 'Feature', properties: council, geometry }) });
+    return Response.json({ features: Array(duplicate ? 2 : 1).fill({
+      attributes: { ...council, ...clear, HASFIREBAN: flag }
+    }) });
+  });
+}
 
-const buildMockFetchForQld = (
-  campgrounds: Array<{
-    slug: string;
-    parkSlug: string;
-    campfires?: "yes" | "no" | "";
-    facilities?: string;
-    lat?: number;
-    lng?: number;
-  }>,
-  fireDanger = "No Rating"
-): typeof fetch => {
-  return vi.fn().mockImplementation((url: string) => {
-    const urlStr = String(url);
-
-    // BOM fire districts
-    if (urlStr.includes("services1.arcgis.com") && urlStr.includes("Fire_Districts")) {
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        json: async () =>
-          buildBomResponse([{ distName: "Southeast Coast", fireDanger }]),
-      });
-    }
-
-    // A-Z letter pages
-    if (urlStr.includes("campgrounds-a-z")) {
-      const campUrls = campgrounds.map(
-        (c) => `https://parks.qld.gov.au/parks/${c.parkSlug}/camping/${c.slug}`
-      );
-      return Promise.resolve({
-        ok: true,
-        status: 200,
-        text: async () => buildLetterPage(campUrls),
-      });
-    }
-
-    // Individual campground pages
-    const campMatch = /\/parks\/([^/]+)\/camping\/([^/]+)$/.exec(urlStr);
-    if (campMatch) {
-      const slug = campMatch[2]!;
-      const campground = campgrounds.find((c) => c.slug === slug);
-      if (campground) {
-        const html = buildCampgroundPage({
-          name: slug.replace(/-/g, " "),
-          geoPosition: `${campground.lat ?? -27.5}; ${campground.lng ?? 153.0}`,
-          campfires: campground.campfires ?? "yes",
-          facilities: campground.facilities ?? "campfires-permitted; toilets-flush;",
-        });
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          text: async () => html,
-        });
-      }
-    }
-
-    return Promise.resolve({ ok: false, status: 404, json: async () => ({}), text: async () => "" });
-  }) as unknown as typeof fetch;
-};
-
-describe("QueenslandStateProvider", () => {
-  it("returns QLD state code on all points", async () => {
-    const fetchImpl = buildMockFetchForQld([
-      { slug: "amamoor-creek", parkSlug: "amamoor", campfires: "yes", lat: -26.36, lng: 152.56 },
-    ]);
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    expect(result.points.length).toBeGreaterThan(0);
-    expect(result.points.every((p) => p.state === "QLD")).toBe(true);
+describe("QFD ban and emergency declarations", () => {
+  it("requires an explicit current declaration", () => {
+    expect(localStatus(clear, now)).toBe("NOT_BANNED");
+    const order = { HASFIREBAN: "Fire Ban", DATE_FROM: now, DATE_TO: now + 1000 };
+    expect(localStatus(order, now)).toBe("BANNED");
+    expect(localStatus(order, now - 1)).toBe("UNKNOWN");
+    expect(localStatus(order, now + 1000)).toBe("UNKNOWN");
+    expect(localStatus({ ...clear, DATE_TO: now }, now)).toBe("UNKNOWN");
+    expect(localStatus({ FireDanger: "No Rating" }, now)).toBe("UNKNOWN");
   });
 
-  it("maps NOT_BANNED when fire danger is No Rating", async () => {
-    const fetchImpl = buildMockFetchForQld(
-      [{ slug: "amamoor-creek", parkSlug: "amamoor", campfires: "yes", lat: -26.36, lng: 152.56 }],
-      "No Rating"
-    );
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const point = result.points.find((p) => p.forestName.includes("amamoor"));
-    expect(point?.totalFireBanStatus).toBe("NOT_BANNED");
-    expect(point?.facilities?.["campfireAllowed"]).toBe(true);
+  it.each([
+    [{}, "NOT_BANNED"], [{ flag: "Fire Ban" }, "BANNED"], [{ emergency: "Yes" }, "BANNED"],
+    [{ x: 152 }, "UNKNOWN"], [{ copies: 2 }, "UNKNOWN"], [{ duplicate: true }, "UNKNOWN"],
+    [{ missing: "geojson" }, "UNKNOWN"], [{ missing: "StateOfEmergency" }, "UNKNOWN"],
+    [{ missing: "StateOfEmergency", flag: "Fire Ban" }, "BANNED"],
+    [{ missing: "LGAs" }, "UNKNOWN"], [{ emergency: "Maybe" }, "UNKNOWN"]
+  ] as const)("handles %j", async (options, expected) => {
+    const { points } = await provider(options).fetchPoints();
+    expect(points).toHaveLength(1);
+    expect(points[0]?.totalFireBanStatus).toBe(expected);
+  });
+});
+
+describe("QPWS campsite rules and park notices", () => {
+  const feed: QldFeed = { checkedAt: now, complete: true, councils: { "MORETON BAY CITY": "NOT_BANNED" }, alerts: [] };
+  it("unions repeated parks, preserves dates and rejects incomplete coverage", () => {
+    const parsed = parseParkAlerts(index + notice("Blackbreas National Park"));
+    expect(parsed.complete).toBe(true);
+    expect(parsed.alerts).toEqual([{ id: "27082", title: "Fire prohibition", dates: "Until 15 January",
+      parks: ["Porcupine Gorge National Park", "Blackbreas National Park"] }]);
+    expect(parseParkAlerts(index.replace("1 current", "2 current")).complete).toBe(false);
+    expect(parseParkAlerts("<html>unavailable</html>").complete).toBe(false);
+    expect(validQldFeed(feed, now)).toBe(true);
+    expect(validQldFeed(feed, now + qldMaxAge)).toBe(false);
+    expect(validQldFeed({ ...feed, alerts: [{ id: "x" }] }, now)).toBe(false);
   });
 
-  it("maps BANNED when fire danger is Catastrophic", async () => {
-    const fetchImpl = buildMockFetchForQld(
-      [{ slug: "archer", parkSlug: "daguilar", campfires: "yes", lat: -27.5, lng: 153.0 }],
-      "Catastrophic"
-    );
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const point = result.points.find((p) => p.forestName.includes("archer"));
-    expect(point?.totalFireBanStatus).toBe("BANNED");
-    expect(point?.facilities?.["campfireAllowed"]).toBe(false);
+  it("keeps notices through incomplete responses and expires every source separately", async () => {
+    const point = (await provider().fetchPoints()).points[0]!;
+    point.queensland!.collectedAt = new Date(now).toISOString();
+    expect(point.closureNotices?.[0]?.id).toBe("qpws-27082");
+    expect(point.areas[0]?.banStatusText).toContain("fire prohibition");
+    expect(refreshQueensland(point, { ...feed, complete: false }, now).closureNotices).toHaveLength(1);
+    const candidate = refreshQueensland(point, feed, now);
+    expect(campfireEligibility(candidate, undefined, now)).toBe("ELIGIBLE");
+    expect(currentDeclaration(candidate, now + qldMaxAge)).toBe("UNKNOWN");
+    expect(campfireEligibility(candidate, undefined, now + qldMaxAge)).toBe("UNKNOWN");
+    expect(campfireEligibility(refreshQueensland(candidate, null, now), undefined, now)).toBe("UNKNOWN");
+    const later = now + 36 * 3600_000;
+    expect(campfireEligibility(refreshQueensland(candidate, { ...feed, checkedAt: later }, later), undefined, later)).toBe("UNKNOWN");
+    const expired = now + 31 * 86400_000;
+    point.queensland!.collectedAt = new Date(expired).toISOString();
+    expect(campfireEligibility(refreshQueensland(point, { ...feed, checkedAt: expired }, expired), undefined, expired)).toBe("UNKNOWN");
   });
 
-  it("sets campfireAllowed=false when parks.campfires=no", async () => {
-    const fetchImpl = buildMockFetchForQld([
-      {
-        slug: "dandabah",
-        parkSlug: "bunya-mountains",
-        campfires: "no",
-        facilities: "barbecue-fuel-free; toilets-flush;",
-        lat: -26.88,
-        lng: 151.6,
-      },
-    ]);
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const point = result.points.find((p) => p.forestName.includes("dandabah"));
-    expect(point?.facilities?.["campfireAllowed"]).toBe(false);
-  });
-
-  it("sets campfireAllowed=null when parks.campfires not specified", async () => {
-    const fetchImpl = buildMockFetchForQld([
-      {
-        slug: "cabbage-tree",
-        parkSlug: "carnarvon-great-walk",
-        campfires: "",
-        facilities: "camping-tent; walking;",
-        lat: -24.99,
-        lng: 148.22,
-      },
-    ]);
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const point = result.points.find((p) => p.forestName.includes("cabbage"));
-    expect(point?.facilities?.["campfireAllowed"]).toBeNull();
-  });
-
-  it("includes QFES warning in all results", async () => {
-    const fetchImpl = buildMockFetchForQld([
-      { slug: "test", parkSlug: "test-park", campfires: "yes", lat: -27.5, lng: 153.0 },
-    ]);
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    expect(result.warnings.some((w) => w.includes("QFES"))).toBe(true);
-  });
-
-  it("handles campgrounds fetch error gracefully", async () => {
-    const fetchImpl = vi.fn().mockImplementation((url: string) => {
-      const urlStr = String(url);
-      if (urlStr.includes("campgrounds-a-z") || urlStr.includes("/camping/")) {
-        return Promise.reject(new Error("Connection refused"));
-      }
-      if (urlStr.includes("services1.arcgis.com")) {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: async () => buildBomResponse([{ distName: "Southeast Coast", fireDanger: "No Rating" }]),
-        });
-      }
-      return Promise.resolve({ ok: false, status: 404, json: async () => ({}), text: async () => "" });
-    }) as unknown as typeof fetch;
-
-    const provider = new QueenslandStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    expect(result.points).toHaveLength(0);
-    expect(
-      result.warnings.some((w) => w.includes("Connection refused") || w.includes("parks.qld.gov.au"))
-    ).toBe(true);
-  });
-
-  it("sets stateCode and stateName correctly", () => {
-    const provider = new QueenslandStateProvider();
-    expect(provider.stateCode).toBe("QLD");
-    expect(provider.stateName).toBe("Queensland");
-  });
+  it.each([["1154","PROHIBITED"], ["1614","PROHIBITED"], ["9999","UNKNOWN"]])(
+    "never promotes prohibited, barbecue-only or unmatched site %s", async (id, expected) => {
+      const point = (await provider({ pfi: "11100900000" + id, missing: "park-alerts" }).fetchPoints()).points[0]!;
+      expect(point.queensland?.alertsComplete).toBe(false);
+      expect(campfireEligibility(refreshQueensland(point, feed, now), undefined, now)).toBe(expected);
+    });
 });

@@ -27,6 +27,15 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         fcnswClosures = softwareSystem "FCNSW Forest Closures" "AWS API Gateway serving closure notices for NSW state forests" {
             tags "External"
         }
+        qfd = softwareSystem "Queensland Fire Department" "Publishes council fire bans and emergency declarations" {
+            tags "External"
+        }
+        qpws = softwareSystem "Queensland Parks and Wildlife Service" "Publishes park alerts" {
+            tags "External"
+        }
+        qSpatial = softwareSystem "QSpatial" "Publishes public campground locations" {
+            tags "External"
+        }
         dataVic = softwareSystem "DataVic" "State forest recreation sites, land tenure and CFA district polygons" {
             tags "External"
         }
@@ -98,7 +107,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
             }
 
             // ── Pages Function ──
-            pagesFunction = container "Pages Function" "Proxies routes and refreshes Victorian declarations separately from site data" "Cloudflare Pages Functions" {
+            pagesFunction = container "Pages Function" "Proxies routes and refreshes Victorian and Queensland restrictions separately from site data" "Cloudflare Pages Functions" {
                 tags "Function"
             }
 
@@ -120,6 +129,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
                 enrichClosures = component "Closure Impact Enricher" "Rules-based and optional LLM enrichment of closure notice text into structured camping/access impact levels" "TypeScript, Azure OpenAI"
 
                 vicProvider = component "Victoria Provider" "Victorian campsite, tenure, closure and district declaration lookup" "TypeScript, Turf"
+                qldProvider = component "Queensland Provider" "Matches public campgrounds to councils, reviewed rules and alerts" "TypeScript, Turf"
                 assembleSnapshot = component "Snapshot Assembler" "Combines all intermediates: facility matching, TFB geo-lookup, closure matching, multi-area merge, validation" "TypeScript"
             }
 
@@ -154,6 +164,9 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem -> fcnswClosures "Scrapes closure notices" "HTTPS via Decodo proxy"
         campfireSystem -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
         campfireSystem -> cfaVic "Reads district declarations" "HTTPS RSS"
+        campfireSystem -> qfd "Reads council fire bans and emergency declarations" "HTTPS ArcGIS"
+        campfireSystem -> qpws "Reads park alerts" "HTTPS HTML"
+        campfireSystem -> qSpatial "Reads public campground locations" "HTTPS ArcGIS"
         campfireSystem -> rfsNsw "Fetches fire danger ratings" "HTTPS"
         campfireSystem -> fcnswArcgis "Queries forest polygon geometries for geocoding" "HTTPS REST"
         campfireSystem -> googleGeocoding "Fallback geocoding" "HTTPS"
@@ -173,7 +186,10 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.webFrontend -> osmTileServer "Loads map tile imagery" "HTTPS"
 
         campfireSystem.webFrontend -> campfireSystem.pagesFunction "Refreshes CFA district declarations every two minutes" "GET /api/victoria"
+        campfireSystem.webFrontend -> campfireSystem.pagesFunction "Refreshes QFD declarations and QPWS notices every two minutes" "GET /api/queensland"
         campfireSystem.pagesFunction -> cfaVic "Retrieves statewide declarations" "HTTPS RSS"
+        campfireSystem.pagesFunction -> qfd "Reads council fire bans and emergency declarations" "HTTPS ArcGIS"
+        campfireSystem.pagesFunction -> qpws "Reads park alerts" "HTTPS HTML"
         campfireSystem.pagesFunction -> campfireSystem.routesProxy "Service binding proxy" "Cloudflare service binding"
         campfireSystem.routesProxy -> campfireSystem.routesKvStore "Reads/writes cached route results" "Workers KV API"
         campfireSystem.routesProxy -> googleRoutes "ComputeRouteMatrix for uncached destinations" "HTTPS"
@@ -184,6 +200,9 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline -> fcnswClosures "Scrapes closure notices" "HTTPS via undici ProxyAgent"
         campfireSystem.dataPipeline -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
         campfireSystem.dataPipeline -> cfaVic "Reads district declarations" "HTTPS RSS"
+        campfireSystem.dataPipeline -> qfd "Reads council fire bans and emergency declarations" "HTTPS ArcGIS"
+        campfireSystem.dataPipeline -> qpws "Reads park alerts" "HTTPS HTML"
+        campfireSystem.dataPipeline -> qSpatial "Reads public campground locations" "HTTPS ArcGIS"
         campfireSystem.dataPipeline -> rfsNsw "Fetches fire danger ratings XML + GeoJSON" "HTTPS"
         campfireSystem.dataPipeline -> fcnswArcgis "Queries forest polygon geometries" "HTTPS REST"
         campfireSystem.dataPipeline -> googleGeocoding "Fallback geocoding requests" "HTTPS"
@@ -244,6 +263,9 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline.scrapeClosures -> campfireSystem.pipelineFileStore "Caches raw HTML pages" "File I/O"
         campfireSystem.dataPipeline.vicProvider -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
         campfireSystem.dataPipeline.vicProvider -> cfaVic "Reads district declarations" "HTTPS RSS"
+        campfireSystem.dataPipeline.qldProvider -> qfd "Reads council fire bans and emergency declarations" "HTTPS ArcGIS"
+        campfireSystem.dataPipeline.qldProvider -> qpws "Reads park alerts" "HTTPS HTML"
+        campfireSystem.dataPipeline.qldProvider -> qSpatial "Reads public campground locations" "HTTPS ArcGIS"
         campfireSystem.dataPipeline.scrapeTotalFireBan -> rfsNsw "Fetches fire danger data" "HTTPS"
 
         campfireSystem.dataPipeline.parseForestry -> campfireSystem.pipelineFileStore "Writes parsed forestry data" "File I/O"
@@ -260,6 +282,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline.enrichClosures -> campfireSystem.pipelineFileStore "Writes enriched closures" "File I/O"
 
         campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.dataPipeline.vicProvider "Requests Victoria records" "TypeScript"
+        campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.dataPipeline.qldProvider "Requests Queensland records" "TypeScript"
         campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.pipelineFileStore "Reads all intermediate data" "File I/O"
         campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.snapshotFile "Writes forests-snapshot.json" "File I/O"
 

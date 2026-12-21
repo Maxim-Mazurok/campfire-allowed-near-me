@@ -1,5 +1,7 @@
 # Victoria and Queensland source review
 
+> Historical research. [ADR 6](../architecture/decisions/0006-queensland.md) supersedes the Queensland recommendations below. The production provider reads both QFD declaration layers directly.
+
 Checked 21 December 2026. Counts describe one retrieval and must never be used as current fire advice.
 
 See the [Victoria production review](10-victoria-production-readiness.md) for closure evidence, feed licensing and draft agency enquiries.

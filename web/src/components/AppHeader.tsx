@@ -40,7 +40,7 @@ export const AppHeader = ({
               Campfire Allowed Near Me
             </Title>
             <Text size="xs" c="dimmed" mt={2}>
-              Check campfire restrictions in NSW and Victoria
+              Check campfire restrictions in NSW, Victoria and Queensland
             </Text>
           </div>
         </Group>

@@ -64,12 +64,14 @@ const main = async () => {
   // Run all state providers
   const preview = process.argv.includes("--vic-only");
   const production = process.argv.includes("--production");
-  const providers = preview || production ? [new VictoriaStateProvider()] : buildProviders();
+  const providers = preview ? [new VictoriaStateProvider()] : production
+    ? [new VictoriaStateProvider(), new QueenslandStateProvider()] : buildProviders();
   for (const provider of providers) {
     console.log(`\nRunning ${provider.stateName} (${provider.stateCode}) provider...`);
     try {
       const result = await provider.fetchPoints();
       console.log(`  → ${result.points.length} points, ${result.warnings.length} warnings`);
+      result.warnings.forEach(warning => console.warn(warning));
       results.push(result);
     } catch (err) {
       const msg = `${provider.stateName} provider failed: ${err instanceof Error ? err.message : String(err)}`;
@@ -78,8 +80,8 @@ const main = async () => {
     }
   }
 
-  if (production && !results[0]?.points.length) {
-    throw new Error("Victoria unavailable. Retaining the NSW baseline without publishing empty Victoria data.");
+  if (production && !results.some(result => result.points.length)) {
+    throw new Error("Interstate providers unavailable. Retaining the NSW baseline.");
   }
   // Write merged snapshot
   const merged = mergeStateResults(baseline, results);

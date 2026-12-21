@@ -84,6 +84,9 @@ const NearestSpotCard = ({
             {hasDrivingDistance ? " driving" : " straight-line"})
           </span>
         <InfoTooltip label={distanceTooltipLabel} width={250} iconSize={12} />
+        {fullForest?.queensland && (
+          <Text span size="xs" c="dimmed"> Provided fireplaces or rings only. Check access, fuel rules and signs on site.</Text>
+        )}
         {fullForest?.victoria?.closureEvidence === "UNRECORDED" && (
           <Text span size="xs" c="dimmed"> No closure recorded. Check access and signs on site.</Text>
         )}

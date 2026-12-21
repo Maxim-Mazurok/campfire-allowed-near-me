@@ -1,216 +1,105 @@
-/**
- * Queensland State Provider
- *
- * Assembles PersistedForestPoint[] for Queensland using:
- *
- * 1. **parks.qld.gov.au campgrounds A-Z scraper** (~535 campgrounds)
- *    - Per-campground exact coordinates from geo.position meta tag
- *    - Per-campground campfire status from parks.campfires meta tag
- *    - Per-campground facilities from parks.facilities meta tag
- *    - Covers National Parks (NP), Conservation Parks (CP), State Forests (SF),
- *      Recreation Reserves (RR), and other protected area types
- *
- * 2. **BOM fire danger districts** (national ArcGIS FeatureServer)
- *    - 15 QLD fire weather districts with current fire danger rating
- *    - Used as proxy for QFES total fire ban status (QFES not publicly accessible)
- *    - Extreme/Catastrophic → BANNED; Very High/Severe → UNKNOWN; else → NOT_BANNED
- *
- * Data quality: EXCELLENT for campfire facility info per campground.
- * Data quality: MODERATE for fire ban status (danger rating proxy, not actual TFB).
- *
- * See docs/research/02-queensland.md for full research notes.
- */
-
-import type {
-  AustralianState,
-  PersistedForestPoint,
-} from "../../../shared/contracts.js";
+import { booleanPointInPolygon } from "@turf/boolean-point-in-polygon";
+import type { Feature, MultiPolygon, Polygon } from "geojson";
+import type { PersistedForestPoint } from "../../../shared/contracts.js";
+import { campingDirectory, refreshQueensland } from "../../../shared/queensland.js";
 import type { IStateProvider, StateProviderResult } from "../state-provider.js";
-import {
-  fetchAllQldCampgrounds,
-  type QldCampground,
-} from "./campgrounds-scraper.js";
-import {
-  buildQldFireSnapshot,
-  QFES_SOURCE,
-  type QldFireDangerDistrict,
-} from "./fire-ban-provider.js";
-import { BomFireDistrictService } from "../bom-fire-districts.js";
-import { slugify } from "../../../shared/text-utils.js";
+import { localLayer } from "./fire-ban-provider.js";
+import { fetchQueensland } from "./live.js";
+import { reviewedRule } from "./rules.js";
 
-const DATAVIC_SOURCE =
-  "Queensland Parks and Wildlife Service — parks.qld.gov.au";
-
-// ---------------------------------------------------------------------------
-// Map campground data to PersistedForestPoint
-// ---------------------------------------------------------------------------
-
-const buildForestPoint = (
-  campground: QldCampground,
-  banStatus: QldFireDangerDistrict | undefined
-): PersistedForestPoint => {
-  const id = `qld-${slugify(campground.parkSlug)}-${slugify(campground.campgroundSlug)}`;
-
-  const fireStatus = banStatus?.banStatus ?? "UNKNOWN";
-  const fireStatusText =
-    banStatus?.banStatusText ??
-    "Fire ban status unknown — check fire.qld.gov.au";
-
-  // Determine campfire allowed:
-  // - If campground explicitly says yes/no → use that
-  // - If fire ban is active → banned regardless
-  // - Otherwise use the explicit campground campfire setting
-  let campfireAllowed: boolean | null;
-  if (fireStatus === "BANNED") {
-    campfireAllowed = false;
-  } else if (campground.campfiresPermitted === true) {
-    campfireAllowed = fireStatus === "UNKNOWN" ? null : true;
-  } else if (campground.campfiresPermitted === false) {
-    campfireAllowed = false;
-  } else {
-    campfireAllowed = null; // not specified
-  }
-
-  return {
-    id,
-    state: "QLD",
-    source: DATAVIC_SOURCE,
-    areas: [
-      {
-        areaName: banStatus?.distName ?? "Queensland",
-        areaUrl: QFES_SOURCE,
-        banStatus: fireStatus,
-        banStatusText: fireStatusText,
-        banScope: "ALL",
-      },
-    ],
-    forestName: campground.name,
-    forestUrl: campground.url,
-    totalFireBanStatus: fireStatus,
-    totalFireBanStatusText: fireStatusText,
-    latitude: campground.latitude,
-    longitude: campground.longitude,
-    geocodeName: campground.name,
-    geocodeDiagnostics: null,
-    totalFireBanDiagnostics: {
-      reason: banStatus
-        ? `BOM fire danger district "${banStatus.distName}" matched via point-in-polygon; ` +
-          `fire danger: ${banStatus.fireDanger ?? "unknown"}; ` +
-          (banStatus.warning ?? "ban status inferred from fire danger rating")
-        : "No BOM district matched",
-      lookupCode: banStatus ? "MATCHED" : "NO_AREA_MATCH",
-      fireWeatherAreaName: banStatus?.distName ?? null,
-      debug: [],
-    },
-    facilities: {
-      campfireAllowed,
-      toilets: campground.toilets || null,
-      water: campground.water || null,
-      tables: campground.tables || null,
-      bbqGas: campground.bbqGas || null,
-      bbqWood: campground.facilitiesIncludeCampfire || null,
-      bbqPit: null,
-      bbqElec: null,
-    },
-    closureStatus: "NONE",
-    closureNotices: [],
-    closureTags: {},
-    closureImpactSummary: {
-      campingImpact: "NONE",
-      access2wdImpact: "NONE",
-      access4wdImpact: "NONE",
-    },
-  };
+const locations = "https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Structure/PhysicalInfrastructure/MapServer/60/query";
+const agency = "Department of Environment, Science and Innovation";
+type Boundary = Feature<Polygon | MultiPolygon, { SHIRE_NAME: string }>;
+type Site = {
+  attributes: { feature_type: string; attribute_source: string; pfi: string; name: string };
+  geometry: { x: number; y: number };
 };
 
-// ---------------------------------------------------------------------------
-// Main provider
-// ---------------------------------------------------------------------------
+async function rows<T>(request: typeof fetch, layer: string, params: Record<string, string>): Promise<T[]> {
+  const response = await request(layer + "?" + new URLSearchParams({ outSR: "4326", ...params }),
+    { signal: AbortSignal.timeout(90000) });
+  if (!response.ok) throw new Error("Queensland map HTTP " + response.status);
+  const data = await response.json() as { features: T[]; exceededTransferLimit?: boolean; error?: unknown };
+  if (data.error || data.exceededTransferLimit || !Array.isArray(data.features) || !data.features.length) {
+    throw new Error("Invalid or truncated Queensland map data");
+  }
+  return data.features;
+}
+
+function prepare(boundaries: Boundary[]) {
+  for (const feature of boundaries) {
+    const { geometry, properties } = feature;
+    if (feature.type !== "Feature" || !properties.SHIRE_NAME?.trim() || !["Polygon", "MultiPolygon"].includes(geometry.type)) {
+      throw new Error("Invalid QFD polygon");
+    }
+    // Reject distant councils cheaply before testing the detailed coastline.
+    const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (const [outer] of polygons) {
+      for (const [x, y] of outer!) {
+        west = Math.min(west, x!);
+        south = Math.min(south, y!);
+        east = Math.max(east, x!);
+        north = Math.max(north, y!);
+      }
+    }
+    feature.bbox = [west, south, east, north];
+  }
+  return boundaries;
+}
+
+function match(site: Site, boundaries: Boundary[]) {
+  const point = [site.geometry.x, site.geometry.y];
+  const hits = boundaries.filter(b => booleanPointInPolygon(point, b));
+  return hits.length === 1 && booleanPointInPolygon(point, hits[0]!, { ignoreBoundary: true })
+    ? hits[0]!.properties.SHIRE_NAME : null;
+}
 
 export class QueenslandStateProvider implements IStateProvider {
-  readonly stateCode: AustralianState = "QLD";
+  readonly stateCode = "QLD";
   readonly stateName = "Queensland";
-
-  private readonly fetchImpl: typeof fetch;
-
-  constructor(fetchImpl: typeof fetch = fetch) {
-    this.fetchImpl = fetchImpl;
-  }
+  constructor(private readonly request: typeof fetch = fetch) {}
 
   async fetchPoints(): Promise<StateProviderResult> {
     const warnings: string[] = [];
-
-    // 1. Fetch BOM fire districts for QLD
-    const bomService = new BomFireDistrictService({ fetchImpl: this.fetchImpl });
-    let bomSnapshot: Awaited<ReturnType<BomFireDistrictService["fetchSnapshot"]>> | null = null;
-    let qldFireSnapshot: ReturnType<typeof buildQldFireSnapshot> | null = null;
-    try {
-      bomSnapshot = await bomService.fetchSnapshot();
-      warnings.push(...bomSnapshot.warnings);
-      qldFireSnapshot = buildQldFireSnapshot(bomSnapshot);
-      warnings.push(...qldFireSnapshot.warnings);
-    } catch (err) {
-      warnings.push(
-        `Could not fetch BOM fire districts for QLD: ${err instanceof Error ? err.message : String(err)}`
-      );
-    }
-
-    // 2. Fetch all QLD campgrounds from parks.qld.gov.au
-    let campgrounds: QldCampground[] = [];
-    try {
-      const { campgrounds: fetched, warnings: scrapeWarnings } =
-        await fetchAllQldCampgrounds(this.fetchImpl, {
-          concurrency: 10,
-          onProgress: (completed, total) => {
-            if (completed % 50 === 0) {
-              process.stdout?.write?.(`  QLD: fetched ${completed}/${total} campgrounds\r`);
-            }
-          },
-        });
-      campgrounds = fetched;
-      warnings.push(...scrapeWarnings);
-    } catch (err) {
-      warnings.push(
-        `Could not fetch QLD campgrounds from parks.qld.gov.au: ${err instanceof Error ? err.message : String(err)}`
-      );
-      return { points: [], warnings };
-    }
-
-    if (!campgrounds.length) {
-      warnings.push("No QLD campgrounds retrieved from parks.qld.gov.au.");
-      return { points: [], warnings };
-    }
-
-    // 3. Build PersistedForestPoint[] for each campground
-    const points: PersistedForestPoint[] = campgrounds.map((campground) => {
-      return buildForestPoint(campground, undefined);
-    });
-
-    // 4. Do proper point-in-polygon BOM district lookup for each campground
-    if (bomSnapshot && qldFireSnapshot) {
-      for (let i = 0; i < points.length; i++) {
-        const campground = campgrounds[i]!;
-        if (campground.latitude === null || campground.longitude === null) continue;
-
-        const bomDistrict = bomService.lookupDistrict(
-          bomSnapshot,
-          campground.latitude,
-          campground.longitude,
-          "QLD"
-        );
-
-        if (bomDistrict) {
-          const fireDistrict = qldFireSnapshot.districts.find(
-            (d) => d.distName === bomDistrict.distName
-          );
-          if (fireDistrict) {
-            // Rebuild the point with the correct district
-            points[i] = buildForestPoint(campground, fireDistrict);
-          }
-        }
+    const [sites, boundaries, feed] = await Promise.all([
+      rows<Site>(this.request, locations, {
+        where: "feature_type LIKE '%Camp%'", outFields: "feature_type,attribute_source,pfi,name", f: "json"
+      }),
+      rows<Boundary>(this.request, localLayer, {
+        where: "1=1", outFields: "SHIRE_NAME", f: "geojson"
+      }).then(prepare).catch(() => {
+        warnings.push("QFD council boundaries unavailable.");
+        return [];
+      }),
+      fetchQueensland(this.request)
+    ]);
+    if (!feed.complete) warnings.push("QPWS park alert coverage incomplete. Check official alerts.");
+    const collectedAt = new Date().toISOString();
+    const points: PersistedForestPoint[] = [];
+    const seen = new Set<string>();
+    for (const location of sites) {
+      const { attributes: a, geometry } = location;
+      if (a.feature_type !== "Camping Ground" || a.attribute_source !== agency) continue;
+      if (!/^\d+$/.test(a.pfi) || seen.has(a.pfi) || !a.name?.trim() ||
+          !(geometry?.x >= 137 && geometry.x <= 155 && geometry.y >= -30 && geometry.y <= -9)) {
+        throw new Error("Invalid or duplicate QSpatial campground");
       }
+      seen.add(a.pfi);
+      const site = reviewedRule(a.pfi) ?? null;
+      const council = match(location, boundaries);
+      points.push(refreshQueensland({
+        id: "qld-" + a.pfi, state: "QLD", source: "State of Queensland · QSpatial, QPWS and QFD",
+        forestName: a.name.trim(), forestUrl: site?.url ?? campingDirectory,
+        geocodeName: a.name.trim(), latitude: geometry.y, longitude: geometry.x,
+        queensland: { site, council, collectedAt }, areas: [],
+        totalFireBanStatus: "UNKNOWN", totalFireBanStatusText: "QFD status unverified",
+        facilities: { camping: true, camping_and_picnics: true }
+      }, feed));
     }
-
+    if (!points.length) throw new Error("No Queensland public campgrounds found");
+    const unknown = points.filter(p => p.totalFireBanStatus === "UNKNOWN").length;
+    if (unknown) warnings.push("QFD status unavailable for " + unknown + " Queensland sites.");
     return { points, warnings };
   }
 }

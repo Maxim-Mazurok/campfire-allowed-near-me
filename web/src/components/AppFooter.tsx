@@ -21,9 +21,9 @@ export const AppFooter = () => {
         . Not official — always verify before lighting a fire.
       </Text>
       <Anchor component="button" type="button" size="xs" onClick={() => setCredits(true)}>
-        Victoria · CFA &amp; DataVic credits
+        CFA &amp; DataVic credits · Queensland sources
       </Anchor>
-      <DeferredPanel name="Victorian credits" opened={credits} onClose={() => setCredits(false)}>
+      <DeferredPanel name="Data sources" opened={credits} onClose={() => setCredits(false)}>
         <VictoriaCredits opened={credits} onClose={() => setCredits(false)} />
       </DeferredPanel>
       <Text size="xs" c="dimmed" component="span">

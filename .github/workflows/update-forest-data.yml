@@ -78,8 +78,8 @@ jobs:
           AZURE_OPENAI_DEPLOYMENT_REASONER: ${{ secrets.AZURE_OPENAI_DEPLOYMENT_REASONER }}
           CLOSURE_LLM_ENABLED: ${{ vars.CLOSURE_LLM_ENABLED }}
 
-      - name: Add Victorian campsites and closures
-        run: npm run generate:snapshot:vic
+      - name: Add Victorian and Queensland campsites and restrictions
+        run: npm run generate:snapshot:states
         continue-on-error: true
 
       - name: Commit and push snapshot

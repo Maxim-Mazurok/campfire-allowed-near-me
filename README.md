@@ -1,6 +1,6 @@
 # Campfire Allowed Near Me
 
-**Find the nearest eligible NSW state forest or Victorian State forest campsite.**
+**Find the nearest eligible campfire site in NSW, Victoria or Queensland.**
 
 🔗 **[campfire-allowed-near-me.pages.dev](https://campfire-allowed-near-me.pages.dev)**
 
@@ -54,9 +54,15 @@ Forest data updates automatically twice a day (around 4–5 AM and 4–5 PM Sydn
 
 Recommendations require both ban statuses to be clear and exclude fully closed forests. The camping recommendation also excludes records with a camping closure. Check partial closure notices for affected sites. The closest forest is ranked by straight-line distance. Driving estimates are shown separately when available.
 
+## Queensland
+
+Run `npm run generate:snapshot:states` with an existing NSW snapshot. The pipeline maps [Queensland public camping points](https://www.data.qld.gov.au/dataset/built-features-queensland-series/resource/2812f4e7-c2ea-4ca6-9c18-b6975b81aff1) to QFD councils and links reviewed QPWS rules by permanent feature ID. Active tabs refresh [QFD restrictions](https://www.fire.qld.gov.au/safety-education/using-fire-outdoors/fire-bans-and-restrictions) and [QPWS alerts](https://parks.qld.gov.au/park-alerts) every two minutes via `/api/queensland`. Always check orders, access and signs before visiting.
+
+Queensland sites rank only for fires in provided fireplaces or rings under reviewed rules. Check access, signs and any fuel restrictions on site. Missing council matches, unreviewed rules, any matching park notice, stale evidence or incomplete alert counts exclude suggestions. See [Queensland operations](docs/architecture/decisions/0006-queensland.md).
+
 ## Victoria
 
-The scheduled pipeline runs `npm run generate:snapshot:vic` after NSW generation. Victorian campsites rank alongside NSW forests in both recommendations. The app assumes access when DataVic supplies a blank status with no other closure evidence. “No closure recorded” does not guarantee the site is open. Check the [Public Access Map](https://mapshare.vic.gov.au/webmap/publicaccess/), [CFA](https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings), local signs and weather before lighting a fire. Conflicting evidence, unverified tenure, unresolved access restrictions and stale data exclude sites from suggestions.
+The scheduled pipeline runs `npm run generate:snapshot:states` after NSW generation. Victorian campsites rank alongside NSW forests in both recommendations. The app assumes access when DataVic supplies a blank status with no other closure evidence. “No closure recorded” does not guarantee the site is open. Check the [Public Access Map](https://mapshare.vic.gov.au/webmap/publicaccess/), [CFA](https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings), local signs and weather before lighting a fire. Conflicting evidence, unverified tenure, unresolved access restrictions and stale data exclude sites from suggestions.
 
 Active tabs check `/api/victoria` every two minutes. CFA declarations expire after five minutes from retrieval, fifteen minutes from publication or at Melbourne midnight, whichever comes first. The DataVic site version expires after 36 hours independently of CFA updates. These limits are application choices.
 

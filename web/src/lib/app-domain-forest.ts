@@ -1,3 +1,4 @@
+import { qfdUrl, campingDirectory } from "../../../shared/queensland.js";
 import type { ForestApiResponse } from "./api";
 import { getForestBanStatus, getForestPrimaryAreaName } from "./api";
 import type { ForestListSortOption } from "./app-domain-types";
@@ -255,6 +256,7 @@ export const buildTextHighlightUrl = (baseUrl: string, textToHighlight: string):
 export const buildSolidFuelBanDetailsUrl = (
   forest: Pick<ForestApiResponse["forests"][number], "areas" | "state">
 ): string | null => {
+  if (forest.state === "QLD") return forest.areas[0]?.areaUrl ?? campingDirectory;
   if (forest.state === "VIC") return "https://www.vic.gov.au/campfires-stoves-and-bbqs/";
   const banStatus = getForestBanStatus(forest.areas);
   const areaName = getForestPrimaryAreaName(forest.areas).trim();
@@ -270,6 +272,7 @@ export const buildSolidFuelBanDetailsUrl = (
 export const buildTotalFireBanDetailsUrl = (
   forest: ForestApiResponse["forests"][number]
 ): string => {
+  if (forest.state === "QLD") return qfdUrl;
   if (forest.state === "VIC") return "https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings";
   const fullAddress = forest.geocodeName?.trim() ? forest.geocodeName : " ";
   const placeIdentifier = " ";

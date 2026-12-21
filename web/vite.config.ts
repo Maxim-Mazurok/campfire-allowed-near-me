@@ -41,8 +41,17 @@ export default defineConfig(({ mode }) => ({
   },
   root: "web",
   plugins: [react({}), {
-    name: "local-victoria-declarations",
+    name: "local-interstate-declarations",
     configureServer(server) {
+      server.middlewares.use("/api/queensland", async (_req, res, next) => {
+        try {
+          const { fetchQueensland } = await import("../pipeline/state-providers/qld/live.js");
+          const feed = await fetchQueensland();
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify(feed));
+        } catch (error) { next(error); }
+      });
       server.middlewares.use("/api/victoria", async (_req, res, next) => {
         try {
           const { fetchCfaFireBans } = await import("../pipeline/state-providers/vic/fire-ban-provider.js");
