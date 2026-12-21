@@ -1,5 +1,7 @@
 # Victoria (VIC) — Data Source Research Report
 
+> For VIC and QLD, the [December 2026 source review](09-vic-qld-source-review.md) supersedes the earlier recommendations below, including feed licensing and ban logic.
+
 ## Overview
 
 Victoria has two fire authorities: **CFA (Country Fire Authority)** for rural/regional areas and **FRV (Fire Rescue Victoria)** for metro Melbourne. Forest management is handled by **DEECA (Department of Energy, Environment and Climate Action)** via **Forest Fire Management Victoria (FFMVic)**. Parks are managed by **Parks Victoria**.

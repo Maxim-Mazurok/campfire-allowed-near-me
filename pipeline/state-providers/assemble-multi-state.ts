@@ -11,7 +11,7 @@
  * Writes:  web/public/forests-snapshot.json  (merged, all states)
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import "dotenv/config";
 import type { PersistedSnapshot } from "../../shared/contracts.js";
 import { mergeStateResults } from "./merge-state-results.js";
@@ -62,7 +62,9 @@ const main = async () => {
   const results: StateProviderResult[] = [];
 
   // Run all state providers
-  const providers = buildProviders();
+  const preview = process.argv.includes("--vic-only");
+  const production = process.argv.includes("--production");
+  const providers = preview || production ? [new VictoriaStateProvider()] : buildProviders();
   for (const provider of providers) {
     console.log(`\nRunning ${provider.stateName} (${provider.stateCode}) provider...`);
     try {
@@ -76,11 +78,28 @@ const main = async () => {
     }
   }
 
+  if (production && !results[0]?.points.length) {
+    throw new Error("Victoria unavailable. Retaining the NSW baseline without publishing empty Victoria data.");
+  }
   // Write merged snapshot
   const merged = mergeStateResults(baseline, results);
   const allPoints = merged.forests;
-  writeFileSync(snapshotPath, JSON.stringify(merged, null, 2), "utf8");
-  console.log(`\n✓ Merged snapshot written: ${allPoints.length} total points across all states`);
+  if (preview) mkdirSync("data/pipeline", { recursive: true });
+  const output = preview ? "data/pipeline/vic-preview.json" : snapshotPath;
+  if (production) {
+    const metaPath = snapshotPath.replace(/\.json$/, ".meta.json");
+    const meta = JSON.parse(readFileSync(metaPath, "utf8"));
+    const { getForestBanStatus } = await import("../../shared/forest-helpers.js");
+    writeFileSync(metaPath, JSON.stringify({
+      ...meta, forestCount: allPoints.length,
+      mappedForestCount: allPoints.filter(p => p.latitude !== null && p.longitude !== null).length,
+      allowedCount: allPoints.filter(p => getForestBanStatus(p.areas) === "NOT_BANNED").length,
+      bannedCount: allPoints.filter(p => getForestBanStatus(p.areas) === "BANNED").length,
+      warningCount: merged.warnings.length
+    }, null, 2));
+  }
+  writeFileSync(output, JSON.stringify(merged, null, 2), "utf8");
+  console.log(`\n✓ Merged snapshot written to ${output}: ${allPoints.length} total points across all states`);
 
   const byState: Record<string, number> = {};
   for (const p of allPoints) {

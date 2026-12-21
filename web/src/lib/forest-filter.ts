@@ -1,3 +1,4 @@
+import { isCampfireEligible } from "../../../shared/campfire-eligibility.js";
 import type {
   ClosureTagKey,
   ForestPoint
@@ -41,6 +42,10 @@ export const matchesForestFilters = (
   forest: ForestPoint,
   config: ForestFilterConfig
 ): boolean => {
+  if (forest.state && forest.state !== "NSW" &&
+      config.solidFuelBanFilterMode === "NOT_BANNED" && config.totalFireBanFilterMode === "NOT_BANNED" &&
+      !isCampfireEligible(forest)) return false;
+
   if (
     !matchesSolidFuelBanFilter(
       config.solidFuelBanFilterMode,
@@ -58,7 +63,8 @@ export const matchesForestFilters = (
 
   const closureStatus = getForestClosureStatus(forest);
 
-  if (config.closureStatusFilterMode === "OPEN" && closureStatus !== "NONE") {
+  if (config.closureStatusFilterMode === "OPEN" &&
+      (closureStatus !== "NONE" || (forest.state === "VIC" && !forest.victoria?.openConfirmed))) {
     return false;
   }
 

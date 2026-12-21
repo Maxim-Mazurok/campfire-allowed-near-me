@@ -1,3 +1,4 @@
+import { useCurrentDeclarations } from "./use-current-declarations";
 import { useMemo, useState } from "react";
 import type { NearestForest, ForestApiResponse } from "../api";
 import type { UserLocation } from "../forests-query";
@@ -13,7 +14,7 @@ export const useForestResults = (
   avoidTolls: boolean,
   expired: boolean
 ) => {
-  const rawSnapshotForests = payload?.forests ?? [];
+  const rawSnapshotForests = useCurrentDeclarations(payload?.forests ?? []);
 
   const rawForests = useMemo(
     () => computeForestsWithDistances(rawSnapshotForests, userLocation),
@@ -47,10 +48,11 @@ export const useForestResults = (
 
   // Select once, independent of the list filters and partial route coverage.
   const { nearest, camping, priorityForestIds } = useMemo(() => {
-    const nearest = expired || !userLocation ? null :
-      findNearestLegalSpot(stateFilteredForests, userLocation);
-    const camping = expired || !userLocation ? null :
-      findNearestLegalCampfireWithCamping(stateFilteredForests, userLocation, payload?.availableFacilities);
+    const candidates = expired ? stateFilteredForests.filter(f => f.state === "VIC") : stateFilteredForests;
+    const nearest = !userLocation ? null :
+      findNearestLegalSpot(candidates, userLocation);
+    const camping = !userLocation ? null :
+      findNearestLegalCampfireWithCamping(candidates, userLocation, payload?.availableFacilities);
     const priorityForestIds = new Set<string>();
     if (nearest) priorityForestIds.add(nearest.id);
     if (camping) priorityForestIds.add(camping.id);

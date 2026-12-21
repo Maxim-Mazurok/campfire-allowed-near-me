@@ -40,7 +40,7 @@ export const AppHeader = ({
               Campfire Allowed Near Me
             </Title>
             <Text size="xs" c="dimmed" mt={2}>
-              Find NSW forests where campfires are currently allowed
+              Check campfire restrictions in NSW and Victoria
             </Text>
           </div>
         </Group>
@@ -48,7 +48,7 @@ export const AppHeader = ({
           {snapshotFetchedAt && Number.isFinite(Date.parse(snapshotFetchedAt)) ? (
             <Group gap={4} align="center" wrap="nowrap">
               <Text size="xs" c="dimmed" data-testid="snapshot-freshness">
-                Updated{" "}
+                NSW updated{" "}
                 {formatDistanceToNowStrict(new Date(snapshotFetchedAt), {
                   addSuffix: true
                 })}

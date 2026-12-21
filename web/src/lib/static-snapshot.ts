@@ -1,6 +1,6 @@
 import { haversineDistanceKm } from "../../../shared/distance.js";
-import { getForestImpactSummary } from "./app-domain-status";
-import { getForestBanStatus } from "../../../shared/forest-helpers.js";
+import { isCampfireEligible } from "../../../shared/campfire-eligibility.js";
+export { isCampfireEligible };
 import type {
   FacilityDefinition,
   ForestApiResponse,
@@ -53,13 +53,6 @@ export const computeForestsWithDistances = (
 };
 
 type Origin = { latitude: number; longitude: number };
-
-export const isCampfireEligible = (forest: ForestPoint, campingKey?: string): boolean =>
-  getForestBanStatus(forest.areas) === "NOT_BANNED" &&
-  forest.totalFireBanStatus === "NOT_BANNED" &&
-  forest.closureStatus !== "CLOSED" &&
-  (!campingKey || (forest.facilities[campingKey] === true &&
-    getForestImpactSummary(forest).campingImpact !== "CLOSED"));
 
 // Only direct distances are comparable across the whole dataset. A route
 // estimate can supplement the winning record, but cannot change its rank.

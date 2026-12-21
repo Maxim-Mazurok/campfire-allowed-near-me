@@ -24,6 +24,13 @@ describe.each([findNearestLegalSpot, findNearestLegalCampfireWithCamping])("%s",
     expect(select([{ ...near, areas }, far])?.id).toBe("far");
   });
 
+  it("rejects explicit refusals and unverified interstate records even with two clear flags", () => {
+    expect(select([{ ...near, facilities: { camping: true, campfireAllowed: false } }, far])?.id).toBe("far");
+    for (const state of ["QLD", "VIC", "WA"] as const) {
+      expect(select([{ ...near, state }, far])?.id).toBe("far");
+    }
+  });
+
   it("requires a known direct distance and excludes closed forests", () => {
     expect(select([{ ...near, closureStatus: "CLOSED" }, { ...far, directDistanceKm: null }])).toBeNull();
   });

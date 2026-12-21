@@ -1,6 +1,6 @@
 # Campfire Allowed Near Me
 
-**Find the closest NSW state forest where a campfire is legal right now.**
+**Find the closest eligible NSW state forest and check Victorian campsites for fire restrictions.**
 
 🔗 **[campfire-allowed-near-me.pages.dev](https://campfire-allowed-near-me.pages.dev)**
 
@@ -53,6 +53,25 @@ The warning icon (when visible) shows data quality diagnostics — mostly useful
 Forest data updates automatically twice a day (around 4–5 AM and 4–5 PM Sydney time). The header shows when the older of the two ban sources was collected. At Sydney midnight, recommendations and legal presets pause until fresh data arrives. The previous map and list remain available with a warning. Active tabs check for updates every 15 minutes.
 
 Recommendations require both ban statuses to be clear and exclude fully closed forests. The camping recommendation also excludes records with a camping closure. Check partial closure notices for affected sites. The closest forest is ranked by straight-line distance. Driving estimates are shown separately when available.
+
+## Victoria
+
+The scheduled pipeline runs `npm run generate:snapshot:vic` after NSW generation. Victorian sites with no closure recorded may appear separately as places to check. This is not confirmation that access or campfires are permitted. Check the [Public Access Map](https://mapshare.vic.gov.au/webmap/publicaccess/), [CFA](https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings), local signs and weather before lighting a fire. Conflicting evidence, unverified tenure, unresolved access restrictions and stale data exclude sites from suggestions.
+
+Active tabs check `/api/victoria` every two minutes. CFA declarations expire after five minutes from retrieval, fifteen minutes from publication or at Melbourne midnight, whichever comes first. The DataVic site version expires after 36 hours independently of CFA updates. These limits are application choices.
+
+### Local Victoria preview
+
+With dependencies installed and an existing NSW snapshot in `web/public`, run these commands from the repository root.
+
+```sh
+npm run preview:vic
+VITE_SNAPSHOT_URL="/@fs/$PWD/data/pipeline/vic-preview.json" npm run dev:web
+```
+
+The preview writes a separate, ignored snapshot. It uses [DataVic Recreation Sites](https://discover.data.vic.gov.au/dataset/recreation-sites), [public land](https://discover.data.vic.gov.au/dataset/public-land-management-plm25), [Vicmap districts](https://discover.data.vic.gov.au/dataset/vicmap-admin-country-fire-authority-cfa-total-fire-ban-district-polygon) and [CFA declarations](https://www.cfa.vic.gov.au/rss-feeds). Missing opening confirmations exclude sites from recommendations even on clear days. The development server and Cloudflare Pages both provide live district checks.
+
+Victorian data credits include the State of Victoria (DEECA and Vicmap) and Country Fire Authority. The app extracts [CFA district declarations](https://discover.data.vic.gov.au/dataset/cfa-data-feeds-for-incidents-total-fire-bans-fire-danger-ratings-and-latest-news/resource/6f75a52a-1fd2-4ac4-abf5-e7ee996b351c) and matches them to sites under the listed [CC BY 4.0 licence](https://creativecommons.org/licenses/by/4.0/). No endorsement is implied. [CFA reader terms](https://www.cfa.vic.gov.au/rss-feeds) differ from the DataVic listing. See [ADR 5](docs/architecture/decisions/0005-victoria-preview.md).
 
 ## Disclaimer
 

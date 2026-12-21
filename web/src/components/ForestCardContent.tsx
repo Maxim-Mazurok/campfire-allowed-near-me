@@ -1,3 +1,4 @@
+import { VictoriaAccess } from "./VictoriaStatus";
 import { IconCar, IconMapPinOff } from "@tabler/icons-react";
 import { Badge, Tooltip } from "@mantine/core";
 import { memo, useCallback, useMemo, useRef } from "react";
@@ -136,13 +137,18 @@ export const ForestCardContent = memo(({
     "Straight-line distance — driving route not calculated for this forest. " +
     "Routes are only estimated for the closest forests to limit Google Maps API costs.";
 
-  const solidFuelBadgeTooltip = forestBanStatus === "NOT_BANNED"
+  const isVictoria = forest.state === "VIC";
+  const solidFuelBadgeTooltip = isVictoria
+    ? forest.areas[0]?.banStatusText ?? "Check site restrictions in Victoria."
+    : forestBanStatus === "NOT_BANNED"
     ? `No Solid Fuel Fire Ban from Forestry Corp NSW.${forestBanScope === "OUTSIDE_CAMPS" ? " (Outside camping areas only.)" : ""} Campfires are only legal when both this ban AND Total Fire Ban are absent.`
     : forestBanStatus === "BANNED"
       ? `Solid Fuel Fire Ban in effect from Forestry Corp NSW.${forestBanScope === "OUTSIDE_CAMPS" ? " Applies outside designated camping areas." : forestBanScope === "INCLUDING_CAMPS" ? " Applies including within designated camping areas." : ""} All campfires prohibited regardless of Total Fire Ban status.`
       : "No data available from Forestry Corp NSW for this forest.";
 
-  const totalFireBanTooltip = forest.totalFireBanStatus === "NOT_BANNED"
+  const totalFireBanTooltip = isVictoria
+    ? `CFA district declaration — ${forest.totalFireBanStatusText}. ${forest.victoria && forest.totalFireBanStatus !== "UNKNOWN" ? "Checked " + new Date(forest.victoria.fetchedAt).toLocaleString() + ". " : ""}Check the site rules and closures separately.`
+    : forest.totalFireBanStatus === "NOT_BANNED"
     ? "No Total Fire Ban from NSW RFS for this area. Campfires are only legal when both this ban AND the Solid Fuel Fire Ban are absent."
     : forest.totalFireBanStatus === "BANNED"
       ? "Total Fire Ban declared by NSW RFS — all outdoor fires are banned, including gas BBQs. This applies regardless of Solid Fuel Fire Ban status."
@@ -216,7 +222,9 @@ export const ForestCardContent = memo(({
               radius="xl"
               style={{ cursor: "pointer", textDecoration: "none", flexShrink: 0 }}
             >
-              {getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
+              {isVictoria && forestBanStatus === "NOT_BANNED"
+                ? "Site rules permit fires"
+                : getSolidFuelStatusLabel(forestBanStatus, forestBanScope)}
             </Badge>
             <InfoTooltip label={solidFuelBadgeTooltip} width={300} iconSize={12} />
           </span>
@@ -234,7 +242,7 @@ export const ForestCardContent = memo(({
                   target="_blank"
                   rel="noreferrer"
                   data-testid="forest-area-link"
-                  title={`Forest region (FCNSW management area): ${area.areaName}`}
+                  title={isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
                 >
                   {area.areaName}
                 </a>
@@ -244,7 +252,7 @@ export const ForestCardContent = memo(({
                   ref={createAreaHoverReference(area.areaName)}
                   className="muted forest-region-link"
                   data-testid="forest-area-link"
-                  title={`Forest region (FCNSW management area): ${area.areaName}`}
+                  title={isVictoria ? `CFA district ${area.areaName}` : `Forest region (FCNSW management area): ${area.areaName}`}
                 >
                   {area.areaName}
                 </div>
@@ -269,6 +277,7 @@ export const ForestCardContent = memo(({
           </span>
         </div>
 
+        {isVictoria && <VictoriaAccess forest={forest} />}
         {closureBadgeLabel ? (
           <div className="forest-header-line forest-header-line--end">
             <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>

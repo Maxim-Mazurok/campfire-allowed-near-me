@@ -27,6 +27,12 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         fcnswClosures = softwareSystem "FCNSW Forest Closures" "AWS API Gateway serving closure notices for NSW state forests" {
             tags "External"
         }
+        dataVic = softwareSystem "DataVic" "State forest recreation sites, land tenure and CFA district polygons" {
+            tags "External"
+        }
+        cfaVic = softwareSystem "Country Fire Authority" "Victorian district declarations for Victorian campsites" {
+            tags "External"
+        }
         rfsNsw = softwareSystem "RFS NSW" "Rural Fire Service fire danger ratings XML and GeoJSON feeds" {
             tags "External"
         }
@@ -92,7 +98,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
             }
 
             // ── Pages Function ──
-            pagesFunction = container "Pages Function" "Cloudflare Pages Function that bridges /api/routes POST to the routes-proxy worker via service binding" "Cloudflare Pages Functions" {
+            pagesFunction = container "Pages Function" "Proxies routes and refreshes Victorian declarations separately from site data" "Cloudflare Pages Functions" {
                 tags "Function"
             }
 
@@ -113,6 +119,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
                 geocodeForests = component "Forest Geocoder" "Multi-provider geocoder: FCNSW ArcGIS polygon centroid (primary), Google Geocoding (fallback), Nominatim (fallback)" "TypeScript, SQLite"
                 enrichClosures = component "Closure Impact Enricher" "Rules-based and optional LLM enrichment of closure notice text into structured camping/access impact levels" "TypeScript, Azure OpenAI"
 
+                vicProvider = component "Victoria Provider" "Victorian campsite, tenure, closure and district declaration lookup" "TypeScript, Turf"
                 assembleSnapshot = component "Snapshot Assembler" "Combines all intermediates: facility matching, TFB geo-lookup, closure matching, multi-area merge, validation" "TypeScript"
             }
 
@@ -145,6 +152,8 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
 
         campfireSystem -> forestryCorporation "Scrapes fire ban status and forests directory" "HTTPS via Decodo proxy"
         campfireSystem -> fcnswClosures "Scrapes closure notices" "HTTPS via Decodo proxy"
+        campfireSystem -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
+        campfireSystem -> cfaVic "Reads district declarations" "HTTPS RSS"
         campfireSystem -> rfsNsw "Fetches fire danger ratings" "HTTPS"
         campfireSystem -> fcnswArcgis "Queries forest polygon geometries for geocoding" "HTTPS REST"
         campfireSystem -> googleGeocoding "Fallback geocoding" "HTTPS"
@@ -163,6 +172,8 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.webFrontend -> campfireSystem.pagesFunction "Requests driving routes" "POST /api/routes"
         campfireSystem.webFrontend -> osmTileServer "Loads map tile imagery" "HTTPS"
 
+        campfireSystem.webFrontend -> campfireSystem.pagesFunction "Refreshes CFA district declarations every two minutes" "GET /api/victoria"
+        campfireSystem.pagesFunction -> cfaVic "Retrieves statewide declarations" "HTTPS RSS"
         campfireSystem.pagesFunction -> campfireSystem.routesProxy "Service binding proxy" "Cloudflare service binding"
         campfireSystem.routesProxy -> campfireSystem.routesKvStore "Reads/writes cached route results" "Workers KV API"
         campfireSystem.routesProxy -> googleRoutes "ComputeRouteMatrix for uncached destinations" "HTTPS"
@@ -171,6 +182,8 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline -> forestryCorporation "Scrapes fire ban and directory pages" "HTTPS via Playwright + Decodo"
         campfireSystem.dataPipeline -> decodProxy "Routes Cloudflare/AWS-blocked requests" "HTTP proxy"
         campfireSystem.dataPipeline -> fcnswClosures "Scrapes closure notices" "HTTPS via undici ProxyAgent"
+        campfireSystem.dataPipeline -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
+        campfireSystem.dataPipeline -> cfaVic "Reads district declarations" "HTTPS RSS"
         campfireSystem.dataPipeline -> rfsNsw "Fetches fire danger ratings XML + GeoJSON" "HTTPS"
         campfireSystem.dataPipeline -> fcnswArcgis "Queries forest polygon geometries" "HTTPS REST"
         campfireSystem.dataPipeline -> googleGeocoding "Fallback geocoding requests" "HTTPS"
@@ -229,6 +242,8 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline.scrapeClosures -> fcnswClosures "Scrapes closure notices" "HTTPS via undici ProxyAgent"
         campfireSystem.dataPipeline.scrapeClosures -> decodProxy "Routes traffic through proxy" "HTTP proxy"
         campfireSystem.dataPipeline.scrapeClosures -> campfireSystem.pipelineFileStore "Caches raw HTML pages" "File I/O"
+        campfireSystem.dataPipeline.vicProvider -> dataVic "Reads Victorian campsite and boundary layers" "HTTPS WFS"
+        campfireSystem.dataPipeline.vicProvider -> cfaVic "Reads district declarations" "HTTPS RSS"
         campfireSystem.dataPipeline.scrapeTotalFireBan -> rfsNsw "Fetches fire danger data" "HTTPS"
 
         campfireSystem.dataPipeline.parseForestry -> campfireSystem.pipelineFileStore "Writes parsed forestry data" "File I/O"
@@ -244,6 +259,7 @@ workspace "Campfire Allowed Near Me" "Helps users find the closest NSW state for
         campfireSystem.dataPipeline.enrichClosures -> azureOpenai "LLM-based closure impact analysis" "HTTPS"
         campfireSystem.dataPipeline.enrichClosures -> campfireSystem.pipelineFileStore "Writes enriched closures" "File I/O"
 
+        campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.dataPipeline.vicProvider "Requests Victoria records" "TypeScript"
         campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.pipelineFileStore "Reads all intermediate data" "File I/O"
         campfireSystem.dataPipeline.assembleSnapshot -> campfireSystem.snapshotFile "Writes forests-snapshot.json" "File I/O"
 

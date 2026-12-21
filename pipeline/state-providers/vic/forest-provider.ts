@@ -1,297 +1,114 @@
-/**
- * Victoria Forest/Campsite Provider
- *
- * Uses the DataVic (DEECA) Campsites and Picnic Grounds ArcGIS FeatureServer:
- *   services6.arcgis.com/GB33F62SbDxJjwEL/arcgis/rest/services/Campsites_and_Picnic_Grounds/FeatureServer/2
- *
- * 279 camping sites across Victoria's state forests with LATITUDE/LONGITUDE
- * and detailed attributes including access type, site class, and closure status.
- *
- * Fire ban status comes from the CFA RSS feed, matched by district name.
- * District boundaries are looked up using the national BOM fire district service.
- *
- * For campfire rules in VIC state forests: campfires are generally permitted
- * outside declared Total Fire Ban periods. During TFB, all outdoor fires
- * (including campfires) are prohibited. The CAMPING_C (description) field
- * sometimes mentions fire restrictions but is inconsistently populated.
- */
-
-import type {
-  AustralianState,
-  BanStatus,
-  PersistedForestPoint,
-} from "../../../shared/contracts.js";
+import { declarationExpiry, accessMap, seasonalClosure } from "../../../shared/victoria.js";
+import type { PersistedForestPoint } from "../../../shared/contracts.js";
 import type { IStateProvider, StateProviderResult } from "../state-provider.js";
-import { fetchCfaFireBans, type CfaFireBanDistrict } from "./fire-ban-provider.js";
-import { BomFireDistrictService } from "../bom-fire-districts.js";
-import { slugify } from "../../../shared/text-utils.js";
+import { fetchCfaFireBans, type CfaFireBanSnapshot } from "./fire-ban-provider.js";
+import { field, matchPolygon, readLayer, readSites, stateForestIds, type Site } from "./datavic.js";
 
-// ---------------------------------------------------------------------------
-// ArcGIS endpoint
-// ---------------------------------------------------------------------------
+const rulesUrl = "https://www.vic.gov.au/campfires-stoves-and-bbqs/";
 
-const DATAVIC_CAMPSITES_URL =
-  "https://services6.arcgis.com/GB33F62SbDxJjwEL/arcgis/rest/services/Campsites_and_Picnic_Grounds/FeatureServer/2/query";
-
-const CFA_FIRE_BAN_SOURCE_URL =
-  "https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings";
-
-const DATAVIC_SOURCE = "DataVic — DEECA State Forest Campsites & Picnic Grounds";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface CampsiteFeature {
-  name: string;
-  latitude: number;
-  longitude: number;
-  siteClass: string | null;
-  disAccess: string | null;
-  accessDsc: string | null;
-  campingDesc: string | null;
-  closureStatus: string | null;
-  closureDesc: string | null;
-  maintainedBy: string | null;
-  bbqWood: boolean;
-  bbqPit: boolean;
-  bbqGas: boolean;
-  bbqElec: boolean;
+function mapSite(site: Site, stateForest: boolean, district: string | null,
+  forecast: CfaFireBanSnapshot): PersistedForestPoint {
+  const { fields, name, id, coordinates: [longitude, latitude] } = site;
+  const declaration = forecast.districts.find(d => d.name.toUpperCase() === district);
+  const status = field(fields, "clos_stat")?.toUpperCase();
+  const start = field(fields, "clos_start");
+  const end = field(fields, "clos_open");
+  const description = field(fields, "clos_desc");
+  const reason = field(fields, "clos_reas");
+  const closed = status === "FULL CLOSURE" || seasonalClosure(id, Date.now());
+  const notice = closed || (status && status !== "OPEN") || description || start || end || reason;
+  const openConfirmed = status === "OPEN" && !notice;
+  const access = ["access_dsc", "comments", "camping_c"].map(k => field(fields, k)).join(" ");
+  const accessCaution = /seasonal|closure|closed|inaccessible|restricted access/i.test(access) ||
+    ["vic-recweb-5300", "vic-recweb-5585"].includes(id) ? "Check seasonal or restricted access" : null;
+  const text = ["camping_c", "comments", "clos_desc"].map(key => field(fields, key)).join(" ");
+  const prohibited = /\bno (?:open |camp ?|wood )?fires?\b|\bfires? (?:are )?(?:not (?:allowed|permitted)|prohibited|banned)|campfires? (?:are )?(?:not (?:allowed|permitted)|prohibited|banned)/i.test(text);
+  const uncertain = /fire|stove|solid fuel|flame|charcoal/i.test(text);
+  const allowed = prohibited ? false : stateForest && !uncertain ? true : null;
+  const fetched = Date.parse(forecast.fetchedAt);
+  const validUntil = new Date(declarationExpiry(fetched, forecast.publishedAt ?? 0)).toISOString();
+  const bbq = (key: string) => fields[key] === "Y" || fields[key] === "1" ? true : null;
+  return {
+    id, state: "VIC", source: "DataVic (DEECA) Recreation Sites and Vicmap, CFA",
+    victoria: { stateForest, openConfirmed, accessCaution,
+      closureEvidence: closed ? "CLOSED" : notice || !("clos_stat" in fields) ? "CONFLICT"
+        : openConfirmed ? "OPEN" : "UNRECORDED", fetchedAt: forecast.fetchedAt, validUntil,
+      sourceUrl: forecast.sourceUrl, siteVersion: field(fields, "vers_date") },
+    forestName: name, forestUrl: accessMap, latitude, longitude, geocodeName: name,
+    areas: [{
+      areaName: district ?? "Victoria", areaUrl: rulesUrl, banScope: "ALL",
+      banStatus: prohibited ? "BANNED" : allowed && openConfirmed ? "NOT_BANNED" : "UNKNOWN",
+      banStatusText: prohibited ? "Site prohibits campfires" : !stateForest ? "Land tenure unverified"
+        : uncertain ? "Check site fire restrictions" : !openConfirmed ? "Opening status unverified"
+        : "State forest campfire rules apply"
+    }],
+    totalFireBanStatus: declaration?.banStatus ?? "UNKNOWN",
+    totalFireBanStatusText: declaration?.banStatusText ?? "CFA status unavailable",
+    totalFireBanDiagnostics: {
+      reason: district ? "Vicmap CFA district " + district : "No unique Vicmap district",
+      lookupCode: !district ? "NO_AREA_MATCH" : declaration ? "MATCHED" : "MISSING_AREA_STATUS",
+      fireWeatherAreaName: district, debug: []
+    },
+    facilities: {
+      camping: true, camping_and_picnics: true, campfireAllowed: allowed,
+      bbqGas: bbq("bbq_gas"), bbqElec: bbq("bbq_elec"), bbqPit: bbq("bbq_pit"), bbqWood: bbq("bbq_wood")
+    },
+    closureStatus: closed ? "CLOSED" : notice ? "NOTICE" : "NONE",
+    closureNotices: notice ? [{
+      id: id + "-closure", title: description ?? reason ?? status ?? "Check closure dates",
+      detailText: reason, detailUrl: accessMap, listedAt: start, listedAtText: start,
+      untilAt: end, untilText: end, forestNameHint: name,
+      status: closed ? "CLOSED" : "NOTICE", tags: ["CAMPING"]
+    }] : [],
+    closureTags: notice ? { CAMPING: true } : {},
+    closureImpactSummary: {
+      campingImpact: closed ? "CLOSED" : openConfirmed ? "NONE" : "UNKNOWN",
+      access2wdImpact: "UNKNOWN", access4wdImpact: "UNKNOWN"
+    }
+  };
 }
 
-// ---------------------------------------------------------------------------
-// Fetch campsite data
-// ---------------------------------------------------------------------------
-
-const fetchVicCampsites = async (fetchImpl: typeof fetch): Promise<CampsiteFeature[]> => {
-  const params = new URLSearchParams({
-    where: "CAMPING='Y' AND PUBLISHED='Y'",
-    outFields: [
-      "NAME", "LATITUDE", "LONGITUDE", "SITE_CLASS", "DIS_ACCESS",
-      "ACCESS_DSC", "CAMPING_C", "CLOS_STAT", "CLOS_DESC",
-      "MAINTAINED_BY", "BBQ_WOOD", "BBQ_PIT", "BBQ_GAS", "BBQ_ELEC",
-    ].join(","),
-    returnGeometry: "false",
-    f: "json",
-    resultRecordCount: "2000",
-  });
-
-  const url = `${DATAVIC_CAMPSITES_URL}?${params}`;
-  const response = await fetchImpl(url, {
-    headers: {
-      "User-Agent": "campfire-allowed-near-me/1.0",
-      Accept: "application/json",
-    },
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status} fetching DataVic campsites`);
-
-  const json = (await response.json()) as {
-    features?: Array<{ attributes: Record<string, unknown> }>;
-    error?: { message: string };
-  };
-  if (json.error) throw new Error(json.error.message);
-
-  const sites: CampsiteFeature[] = [];
-  for (const f of json.features ?? []) {
-    const a = f.attributes;
-    const name = typeof a["NAME"] === "string" ? a["NAME"].trim() : "";
-    if (!name) continue;
-    const lat = typeof a["LATITUDE"] === "number" ? a["LATITUDE"] : null;
-    const lng = typeof a["LONGITUDE"] === "number" ? a["LONGITUDE"] : null;
-    if (lat === null || lng === null) continue;
-
-    sites.push({
-      name,
-      latitude: lat,
-      longitude: lng,
-      siteClass: typeof a["SITE_CLASS"] === "string" ? a["SITE_CLASS"] : null,
-      disAccess: typeof a["DIS_ACCESS"] === "string" ? a["DIS_ACCESS"] : null,
-      accessDsc: typeof a["ACCESS_DSC"] === "string" ? a["ACCESS_DSC"] : null,
-      campingDesc: typeof a["CAMPING_C"] === "string" ? a["CAMPING_C"] : null,
-      closureStatus: typeof a["CLOS_STAT"] === "string" ? a["CLOS_STAT"] : null,
-      closureDesc: typeof a["CLOS_DESC"] === "string" ? a["CLOS_DESC"] : null,
-      maintainedBy: typeof a["MAINTAINED_BY"] === "string" ? a["MAINTAINED_BY"] : null,
-      bbqWood: a["BBQ_WOOD"] === "Y" || a["BBQ_WOOD"] === "1",
-      bbqPit: a["BBQ_PIT"] === "Y" || a["BBQ_PIT"] === "1",
-      bbqGas: a["BBQ_GAS"] === "Y" || a["BBQ_GAS"] === "1",
-      bbqElec: a["BBQ_ELEC"] === "Y" || a["BBQ_ELEC"] === "1",
-    });
-  }
-  return sites;
-};
-
-// ---------------------------------------------------------------------------
-// CFA district name → BanStatus lookup
-// ---------------------------------------------------------------------------
-
-const lookupCfaBanStatus = (
-  districts: CfaFireBanDistrict[],
-  districtName: string | null
-): { status: BanStatus; statusText: string; districtName: string } => {
-  if (!districtName) {
-    return {
-      status: "UNKNOWN",
-      statusText: "Fire district could not be determined",
-      districtName: "Unknown",
-    };
-  }
-
-  const district = districts.find(
-    (d) => d.name.toLowerCase() === districtName.toLowerCase()
-  );
-
-  if (!district) {
-    return {
-      status: "UNKNOWN",
-      statusText: `CFA district "${districtName}" not found in fire ban data`,
-      districtName,
-    };
-  }
-
-  return {
-    status: district.banStatus,
-    statusText: district.banStatusText,
-    districtName: district.name,
-  };
-};
-
-// ---------------------------------------------------------------------------
-// Main provider
-// ---------------------------------------------------------------------------
-
 export class VictoriaStateProvider implements IStateProvider {
-  readonly stateCode: AustralianState = "VIC";
+  readonly stateCode = "VIC";
   readonly stateName = "Victoria";
-
-  private readonly fetchImpl: typeof fetch;
-
-  constructor(fetchImpl: typeof fetch = fetch) {
-    this.fetchImpl = fetchImpl;
-  }
+  constructor(private readonly fetchImpl: typeof fetch = fetch) {}
 
   async fetchPoints(): Promise<StateProviderResult> {
     const warnings: string[] = [];
-
-    // 1. Fetch campsites from DataVic
-    let campsites: CampsiteFeature[] = [];
+    let sites: Site[];
     try {
-      campsites = await fetchVicCampsites(this.fetchImpl);
-      if (!campsites.length) {
-        warnings.push("DataVic campsites layer returned no features.");
-      }
-    } catch (err) {
-      warnings.push(
-        `Could not fetch Victoria campsites from DataVic: ${err instanceof Error ? err.message : String(err)}`
-      );
-      return { points: [], warnings };
+      sites = await readSites(this.fetchImpl, warnings);
+      if (!sites.length) throw new Error("No published campsites");
+    } catch (error) {
+      return { points: [], warnings: [...warnings, "Victoria campsites unavailable: " + String(error)] };
     }
 
-    // 2. Fetch CFA fire ban status
-    const cfaSnapshot = await fetchCfaFireBans(this.fetchImpl);
-    warnings.push(...cfaSnapshot.warnings);
-
-    // 3. Fetch BOM fire district boundaries for point-in-polygon district lookup
-    const bomService = new BomFireDistrictService({ fetchImpl: this.fetchImpl });
-    let bomSnapshot;
-    try {
-      bomSnapshot = await bomService.fetchSnapshot();
-      warnings.push(...bomSnapshot.warnings);
-    } catch (err) {
-      warnings.push(
-        `Could not fetch BOM fire districts: ${err instanceof Error ? err.message : String(err)}`
-      );
-      bomSnapshot = null;
-    }
-
-    // 4. Build PersistedForestPoint[] for each campsite
-    const points: PersistedForestPoint[] = campsites.map((site) => {
-      // Look up which CFA district this campsite is in via BOM geometry
-      let cfaDistrictName: string | null = null;
-      if (bomSnapshot && site.latitude !== null && site.longitude !== null) {
-        const district = bomService.lookupDistrict(
-          bomSnapshot,
-          site.latitude,
-          site.longitude,
-          "VIC"
-        );
-        if (district) cfaDistrictName = district.distName;
+    const [land, districts] = await Promise.all([
+      stateForestIds(this.fetchImpl, sites, warnings),
+      readLayer(this.fetchImpl, "cfa_tfb_district").catch(error => {
+        warnings.push("Vicmap districts unavailable: " + String(error));
+        return [];
+      })
+    ]);
+    const forecast = await fetchCfaFireBans(this.fetchImpl);
+    warnings.push(...forecast.warnings);
+    const points = sites.map(site => {
+      let district: string | null = null;
+      try {
+        const polygon = matchPolygon(site, districts);
+        district = polygon ? field(polygon, "tfb_district")?.toUpperCase() ?? null : null;
+      } catch {
+        warnings.push("Invalid district geometry for " + site.id);
       }
-
-      // Get fire ban status for this district
-      const { status: banStatus, statusText: banStatusText, districtName } =
-        lookupCfaBanStatus(cfaSnapshot.districts, cfaDistrictName);
-
-      const siteId = `vic-${slugify(site.name)}`;
-
-      // Determine if campfire is allowed
-      // In VIC state forests, campfires are generally permitted unless TFB is active
-      const campfireAllowed = banStatus === "NOT_BANNED" ? true : banStatus === "BANNED" ? false : null;
-
-      return {
-        id: siteId,
-        state: "VIC",
-        source: DATAVIC_SOURCE,
-        areas: [
-          {
-            areaName: districtName,
-            areaUrl: CFA_FIRE_BAN_SOURCE_URL,
-            banStatus,
-            banStatusText,
-            banScope: "ALL",
-          },
-        ],
-        forestName: site.name,
-        forestUrl: null,
-        totalFireBanStatus: banStatus,
-        totalFireBanStatusText: banStatusText,
-        latitude: site.latitude,
-        longitude: site.longitude,
-        geocodeName: site.name,
-        geocodeDiagnostics: null,
-        totalFireBanDiagnostics: {
-          reason: cfaDistrictName
-            ? `CFA district "${cfaDistrictName}" matched via BOM fire district geometry`
-            : "Could not determine CFA fire district from coordinates",
-          lookupCode: banStatus !== "UNKNOWN" ? "MATCHED" : "NO_AREA_MATCH",
-          fireWeatherAreaName: cfaDistrictName,
-          debug: [],
-        },
-        facilities: {
-          campfireAllowed,
-          toilets: null,
-          water: null,
-          tables: null,
-          bbqGas: site.bbqGas ? true : null,
-          bbqWood: site.bbqWood ? true : null,
-          bbqPit: site.bbqPit ? true : null,
-          bbqElec: site.bbqElec ? true : null,
-        },
-        closureStatus: site.closureStatus ? "NOTICE" : "NONE",
-        closureNotices: site.closureStatus && site.closureDesc
-          ? [
-              {
-                id: `vic-closure-${siteId}`,
-                title: site.closureDesc,
-                detailUrl: "",
-                listedAt: null,
-                listedAtText: null,
-                untilAt: null,
-                untilText: null,
-                forestNameHint: site.name,
-                status: "NOTICE",
-                tags: [],
-              },
-            ]
-          : [],
-        closureTags: {},
-        closureImpactSummary: {
-          campingImpact: "NONE",
-          access2wdImpact: site.disAccess === "NONE" ? "NONE" : "UNKNOWN",
-          access4wdImpact: "NONE",
-        },
-      };
+      return mapSite(site, land.has(site.id), district, forecast);
     });
-
+    const overdue = points.filter(p => (p.closureNotices ?? []).some(n =>
+      (n.untilAt && Date.parse(n.untilAt) <= Date.now()) || (n.listedAt && Date.parse(n.listedAt) > Date.now())));
+    if (overdue.length) warnings.push(overdue.length + " Victorian closure dates conflict with notices. Restrictions retained.");
+    const unconfirmed = points.filter(p => p.victoria?.closureEvidence === "CONFLICT");
+    if (unconfirmed.length) warnings.push("Victorian sites with conflicting closure information: " + unconfirmed.length);
+    const unmatched = points.filter(p => p.totalFireBanStatus === "UNKNOWN");
+    if (unmatched.length) warnings.push(unmatched.length + " Victorian sites lack a verified CFA declaration.");
     return { points, warnings };
   }
 }

@@ -40,7 +40,23 @@ export default defineConfig(({ mode }) => ({
     )
   },
   root: "web",
-  plugins: [react({})],
+  plugins: [react({}), {
+    name: "local-victoria-declarations",
+    configureServer(server) {
+      server.middlewares.use("/api/victoria", async (_req, res, next) => {
+        try {
+          const { fetchCfaFireBans } = await import("../pipeline/state-providers/vic/fire-ban-provider.js");
+          const feed = await fetchCfaFireBans();
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify({
+            fetchedAt: feed.fetchedAt, publishedAt: feed.publishedAt,
+            districts: Object.fromEntries(feed.districts.map(d => [d.name, d.banStatus]))
+          }));
+        } catch (error) { next(error); }
+      });
+    }
+  }],
   server: {
     port: webPort,
     strictPort,

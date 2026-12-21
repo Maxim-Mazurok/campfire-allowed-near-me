@@ -1,3 +1,4 @@
+import { VictoriaCandidate } from "./VictoriaStatus";
 import { IconCurrentLocation, IconCar } from "@tabler/icons-react";
 import { Button, Group, Text } from "@mantine/core";
 import { getForestImpactSummary } from "../lib/app-domain-status";
@@ -137,9 +138,9 @@ export const LocationStatusPanels = ({
         <Text size="sm" c="dimmed">{locationLabel}</Text>
       </Group>
 
-      {expired ? (
+      {expired && !nearestLegalCampfire ? (
         <Text size="sm" c="warning.8" role="alert" data-testid="nearest-empty">
-          Fire ban data is out of date. Map and list show the last snapshot.
+          NSW fire ban data is out of date. Map and list show the last snapshot.
           Check current restrictions before lighting a fire.
         </Text>
       ) : nearestLegalCampfire ? (
@@ -169,6 +170,7 @@ export const LocationStatusPanels = ({
           No legal campfire spot could be determined from currently mapped forests.
         </Text>
       )}
+      {userLocation && <VictoriaCandidate forests={allForests} />}
     </section>
   );
 };

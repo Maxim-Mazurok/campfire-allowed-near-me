@@ -98,7 +98,8 @@ export const panMap = async ({
     throw new Error("Map container bounds are unavailable");
   }
 
-  const dragStartX = mapContainerBounds.x + mapContainerBounds.width / 2;
+  // Start on the map surface, away from the popup over its centre.
+  const dragStartX = mapContainerBounds.x + mapContainerBounds.width * 0.16;
   const dragStartY = mapContainerBounds.y + mapContainerBounds.height / 2;
 
   await page.mouse.move(dragStartX, dragStartY);

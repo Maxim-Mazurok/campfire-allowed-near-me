@@ -78,6 +78,10 @@ jobs:
           AZURE_OPENAI_DEPLOYMENT_REASONER: ${{ secrets.AZURE_OPENAI_DEPLOYMENT_REASONER }}
           CLOSURE_LLM_ENABLED: ${{ vars.CLOSURE_LLM_ENABLED }}
 
+      - name: Add Victorian campsites and closures
+        run: npm run generate:snapshot:vic
+        continue-on-error: true
+
       - name: Commit and push snapshot
         run: |
           git config user.name "github-actions[bot]"

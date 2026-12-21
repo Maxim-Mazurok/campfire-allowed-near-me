@@ -18,11 +18,10 @@
  * FFMV (Forest Fire Management Victoria) areas follow the same districts.
  */
 
-import { load } from "cheerio";
+import { load } from "cheerio/slim";
 import type { BanStatus } from "../../../shared/contracts.js";
 
-const CFA_RSS_URL =
-  "https://www.cfa.vic.gov.au/cfa/rssfeed/tfbfdrforecast_rss.xml";
+import { cfaSource as CFA_RSS_URL, districtNames as DISTRICT_NAMES } from "../../../shared/victoria.js";
 
 export interface CfaFireBanDistrict {
   name: string;
@@ -33,23 +32,12 @@ export interface CfaFireBanDistrict {
 
 export interface CfaFireBanSnapshot {
   fetchedAt: string;
+  publishedAt: number | null;
   dateLabel: string | null;
   districts: CfaFireBanDistrict[];
   sourceUrl: string;
   warnings: string[];
 }
-
-const DISTRICT_NAMES = [
-  "Central",
-  "East Gippsland",
-  "Mallee",
-  "North Central",
-  "North East",
-  "Northern Country",
-  "South West",
-  "West and South Gippsland",
-  "Wimmera",
-];
 
 const parseBanLine = (line: string): { district: string; status: BanStatus; rawText: string } | null => {
   // Format: "DistrictName: YES" or "DistrictName: NO - RESTRICTIONS MAY APPLY"
@@ -68,7 +56,7 @@ const parseBanLine = (line: string): { district: string; status: BanStatus; rawT
   let status: BanStatus = "UNKNOWN";
   if (rawText === "YES" || rawText.startsWith("YES ")) {
     status = "BANNED";
-  } else if (rawText === "NO" || rawText.startsWith("NO ") || rawText.startsWith("NO -")) {
+  } else if (rawText === "NO" || rawText === "NO - RESTRICTIONS MAY APPLY") {
     status = "NOT_BANNED";
   }
 
@@ -88,11 +76,12 @@ const parseFdrLine = (line: string): { district: string; fdr: string } | null =>
 export const fetchCfaFireBans = async (fetchImpl = fetch): Promise<CfaFireBanSnapshot> => {
   const warnings: string[] = [];
   const districts: CfaFireBanDistrict[] = [];
+  let publishedAt: number | null = null;
   let dateLabel: string | null = null;
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20_000);
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
 
     let xml = "";
     try {
@@ -111,18 +100,23 @@ export const fetchCfaFireBans = async (fetchImpl = fetch): Promise<CfaFireBanSna
 
     const $ = load(xml, { xmlMode: true });
 
-    // Get the first item (today's forecast)
-    const firstItem = $("item").first();
-    dateLabel = firstItem.find("title").text().trim() || null;
-    const descriptionRaw = firstItem.find("description").text().trim();
-
-    // The description is HTML inside CDATA; parse it
-    const $desc = load(descriptionRaw);
-    const allText = $desc("body").text() || descriptionRaw;
-
-    // Split by line breaks and <br> tags
-    const lines = allText
-      .replace(/<br\s*\/?>/gi, "\n")
+    const calendar = new Intl.DateTimeFormat("en-AU", {
+      timeZone: "Australia/Melbourne", dateStyle: "full"
+    });
+    const today = calendar.format(new Date());
+    const items = $("item").filter((_, item) => $(item).find("title").text().trim() === today);
+    if (items.length !== 1) throw new Error("Missing or duplicate CFA forecast for " + today);
+    dateLabel = today;
+    const published = Date.parse($("channel > pubDate").first().text());
+    if (!Number.isFinite(published) || calendar.format(published) !== today ||
+        published > Date.now() || Date.now() - published >= 15 * 60_000) {
+      throw new Error("Invalid or stale CFA publication date");
+    }
+    publishedAt = published;
+    const $desc = load(items.find("description").text());
+    $desc("br").replaceWith("\n");
+    $desc("p,div").append("\n");
+    const lines = $desc.root().text()
       .split("\n")
       .map((l: string) => l.trim())
       .filter(Boolean);
@@ -147,7 +141,7 @@ export const fetchCfaFireBans = async (fetchImpl = fetch): Promise<CfaFireBanSna
       if (inBanSection) {
         const parsed = parseBanLine(line);
         if (parsed) {
-          banMap.set(parsed.district, parsed.status);
+          banMap.set(parsed.district, banMap.has(parsed.district) ? "UNKNOWN" : parsed.status);
         }
       }
       if (inFdrSection) {
@@ -172,9 +166,9 @@ export const fetchCfaFireBans = async (fetchImpl = fetch): Promise<CfaFireBanSna
       });
     }
 
-    if (districts.every((d) => d.banStatus === "UNKNOWN")) {
+    if (districts.some((d) => d.banStatus === "UNKNOWN")) {
       warnings.push(
-        "CFA RSS feed parsed but all district statuses are UNKNOWN — feed structure may have changed."
+        "CFA RSS feed parsed but one or more district statuses are UNKNOWN — feed structure may have changed."
       );
     }
   } catch (err) {
@@ -187,6 +181,7 @@ export const fetchCfaFireBans = async (fetchImpl = fetch): Promise<CfaFireBanSna
 
   return {
     fetchedAt: new Date().toISOString(),
+    publishedAt,
     dateLabel,
     districts,
     sourceUrl: CFA_RSS_URL,

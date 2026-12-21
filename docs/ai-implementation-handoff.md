@@ -1,6 +1,6 @@
 # AI Implementation Handoff Guide
 
-Last updated: 2026-02-28
+Last updated: 2026-12-21
 
 This guide is optimized for AI coding agents making iterative changes safely.
 
@@ -13,6 +13,13 @@ Hard policy constraints:
 - Keep Forestry NSW `Solid Fuel Fire Ban` as legality source of truth.
 - Do not use firewood collection status for legality logic.
 - Prefer FCNSW ArcGIS dedicated-state-forest geometry for forest lookup/boundaries; use Google/Nominatim only as fallback for unresolved names.
+
+## State eligibility and Victoria
+
+- Keep recommendation decisions in `shared/campfire-eligibility.ts`. Missing state means NSW. States without verified eligibility rules stay browse-only.
+- Use `npm run preview:vic` to refresh the isolated NSW + Victoria preview. The provider batches nearby points into PLM25 spatial queries to limit transfer and checks polygon boundaries locally. It uses DataVic coordinates directly and leaves the NSW coordinate cache alone.
+- The Pages Function serves district declarations at `/api/victoria` every two minutes on active clients. The app expires CFA evidence at the earliest of Melbourne midnight, five minutes after retrieval and 15 minutes after publication. These are conservative application limits. Stale forecasts, unconfirmed openings and ambiguous tenure cannot qualify. Blank closure status with clear independent evidence can yield CHECK_ACCESS only. The daily site version expires after 36 hours. The production workflow merges only Victoria after NSW with `npm run generate:snapshot:vic`. Validate changes with the live preview and check provider warnings.
+- Validate using the live preview, `npm test` (includes type checking) and `./docs/architecture/validate.sh`. See [ADR 5](architecture/decisions/0005-victoria-preview.md).
 
 ## Ongoing engineering guidance
 

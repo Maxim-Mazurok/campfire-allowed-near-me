@@ -1,3 +1,4 @@
+import { districtNames } from "../../shared/victoria";
 import { expect, test } from "@playwright/test";
 import { clickForestMarker } from "./app-helpers";
 import { buildForestCardFixture } from "../unit/forest-card-test-fixtures";
@@ -18,6 +19,11 @@ const snapshot = {
 test.use({ timezoneId: "Australia/Sydney" });
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/victoria", route => route.fulfill({ json: {
+    fetchedAt: snapshot.fetchedAt,
+    publishedAt: Date.parse(snapshot.fetchedAt) - 870_000,
+    districts: Object.fromEntries(districtNames.map(name => [name, "NOT_BANNED"]))
+  } }));
   await page.clock.install({ time: new Date(snapshot.fetchedAt) });
   await page.route("**/api/routes", route => route.fulfill({ json: { routes: {}, warnings: [] } }));
 });
@@ -61,11 +67,37 @@ test("partial camping closure is disclosed and suppresses the camping recommenda
   await expect(spot).not.toContainText("also has camping");
 });
 
+const victoria = {
+  ...forest, state: "VIC", id: "vic", forestName: "Victorian Forest", latitude: -37.8, longitude: 145,
+  facilities: { camping: true, campfireAllowed: true },
+  totalFireBanDiagnostics: { lookupCode: "MATCHED", fireWeatherAreaName: "Central", reason: "Vicmap", debug: [] },
+  victoria: {
+    stateForest: true, openConfirmed: true, fetchedAt: snapshot.fetchedAt,
+    validUntil: "2026-12-20T12:59:30Z", siteVersion: "2026-12-20T00:00:00Z", closureEvidence: "OPEN",
+    sourceUrl: "https://www.cfa.vic.gov.au/rss-feeds"
+  }
+};
+
+test("Victoria expires independently while NSW and Victorian markers remain available", async ({ page }) => {
+  await page.context().setGeolocation({ latitude: -37.81, longitude: 144.96 });
+  await page.route("**/forests-snapshot.json", route =>
+    route.fulfill({ json: { ...snapshot, forests: [forest, victoria] } }));
+  await page.goto("/");
+  await expect(page.getByTestId("nearest-spot")).toContainText("Victorian Forest");
+  // Leaflet only mounts markers within the viewport. Pan to the Victorian site.
+  await page.evaluate(() => {
+    const map = (window as Window & { campfireLeafletMap: import("leaflet").Map }).campfireLeafletMap;
+    map.setView([-37.8, 145], 8, { animate: false });
+  });
+  await page.clock.fastForward(31_000);
+  await expect(page.getByTestId("nearest-spot")).toContainText("Forest A");
+  await clickForestMarker({ page, forestId: victoria.id });
+});
+
 test("a selected state's eligible forest receives its route even with list filters", async ({ page }) => {
   await page.clock.setFixedTime(new Date(snapshot.fetchedAt));
-  const vic = { ...forest, state: "VIC", id: "vic", forestName: "Victorian Forest", latitude: -37.8 };
   await page.route("**/forests-snapshot.json", route =>
-    route.fulfill({ json: { ...snapshot, forests: [forest, vic] } }));
+    route.fulfill({ json: { ...snapshot, forests: [forest, victoria] } }));
   await page.route("**/api/routes", route => {
     const { destinations } = route.request().postDataJSON();
     const routes = Object.fromEntries(destinations.map(({ id }: { id: string }) =>
@@ -91,4 +123,33 @@ test("an unknown Total Fire Ban keeps the marker but cannot produce a recommenda
   await page.goto("/");
   await expect(page.getByTestId("nearest-empty")).toBeVisible();
   await clickForestMarker({ page, forestId: forest.id });
+});
+
+test("a blank Victorian closure is a separate lead and a refreshed ban removes it", async ({ page }) => {
+  let calls = 0;
+  let snapshots = 0;
+  await page.route("**/api/victoria", async route => {
+    const time = await page.evaluate(() => Date.now());
+    const status = ++calls === 1 ? "NOT_BANNED" : "BANNED";
+    await route.fulfill({ json: {
+      publishedAt: time - 1000, fetchedAt: new Date(time).toISOString(),
+      districts: Object.fromEntries(districtNames.map(name => [name, status]))
+    } });
+  });
+  const blank = { ...victoria, victoria: {
+    ...victoria.victoria, openConfirmed: false, closureEvidence: "UNRECORDED"
+  }};
+  await page.route("**/forests-snapshot.json", route => {
+    snapshots++;
+    return route.fulfill({ json: { ...snapshot, forests: [blank] } });
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("victoria-candidate")).toContainText("permission unconfirmed");
+  await expect(page.getByTestId("nearest-spot")).toHaveCount(0);
+  await expect(page.getByText("No closure recorded", { exact: false }).last()).toBeVisible();
+  await page.clock.fastForward(121_000);
+  await expect.poll(() => calls).toBeGreaterThan(1);
+  await expect(page.getByTestId("victoria-candidate")).toHaveCount(0);
+  await expect(page.getByTestId("forest-row")).toContainText("Fire ban: active");
+  expect(snapshots).toBe(1);
 });

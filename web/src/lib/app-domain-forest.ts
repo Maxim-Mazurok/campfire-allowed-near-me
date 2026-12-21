@@ -253,8 +253,9 @@ export const buildTextHighlightUrl = (baseUrl: string, textToHighlight: string):
 };
 
 export const buildSolidFuelBanDetailsUrl = (
-  forest: Pick<ForestApiResponse["forests"][number], "areas">
+  forest: Pick<ForestApiResponse["forests"][number], "areas" | "state">
 ): string | null => {
+  if (forest.state === "VIC") return "https://www.vic.gov.au/campfires-stoves-and-bbqs/";
   const banStatus = getForestBanStatus(forest.areas);
   const areaName = getForestPrimaryAreaName(forest.areas).trim();
   if (!areaName || banStatus === "UNKNOWN") {
@@ -269,6 +270,7 @@ export const buildSolidFuelBanDetailsUrl = (
 export const buildTotalFireBanDetailsUrl = (
   forest: ForestApiResponse["forests"][number]
 ): string => {
+  if (forest.state === "VIC") return "https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings";
   const fullAddress = forest.geocodeName?.trim() ? forest.geocodeName : " ";
   const placeIdentifier = " ";
   const latitude =

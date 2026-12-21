@@ -1,37 +1,28 @@
-/**
- * Unit tests for the Victoria (VIC) state provider
- *
- * Tests cover:
- * - CFA RSS fire ban parsing (YES / NO / RESTRICTIONS MAY APPLY)
- * - DataVic campsites feature processing (coordinates, BBQ fields)
- * - BOM district lookup integration (ban status via district name match)
- * - Network errors → empty results + warnings, not throws
- * - State code and source fields correctly set to VIC
- */
-
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { fetchCfaFireBans } from "../../pipeline/state-providers/vic/fire-ban-provider.js";
 import { VictoriaStateProvider } from "../../pipeline/state-providers/vic/forest-provider.js";
-import { BomFireDistrictService } from "../../pipeline/state-providers/bom-fire-districts.js";
+import { matchPolygon } from "../../pipeline/state-providers/vic/datavic";
+import { campfireEligibility } from "../../shared/campfire-eligibility";
+
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-20T13:10:00Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 // ---------------------------------------------------------------------------
 // CFA RSS feed test fixtures
 // ---------------------------------------------------------------------------
 
 const buildCfaRss = (districts: Array<{ name: string; ban: string; fdr?: string }>) => {
-  const banLines = districts.map((d) => `${d.name}: ${d.ban}`).join("&#10;");
-  const fdrLines = districts
-    .filter((d) => d.fdr)
-    .map((d) => `${d.name}: ${d.fdr}`)
-    .join("&#10;");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
-  <channel>
+  <channel><pubDate>Sun, 20 Dec 2026 13:09:00 GMT</pubDate>
+    <item><title>Tuesday, 22 December 2026</title><description>Tomorrow</description></item>
     <item>
-      <title>Today's Fire Danger Rating Forecast</title>
-      <description><![CDATA[Total Fire Ban
-${districts.map((d) => `${d.name}: ${d.ban}`).join("\n")}
-Fire Danger Rating
+      <title>Monday, 21 December 2026</title>
+      <description><![CDATA[<p>Total Fire Ban</p><p>${districts.map((d) => `${d.name}: ${d.ban}`).join("<br>")}</p><p>Fire Danger Rating</p>
 ${districts
   .filter((d) => d.fdr)
   .map((d) => `${d.name}: ${d.fdr}`)
@@ -103,177 +94,110 @@ describe("fetchCfaFireBans", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// VictoriaStateProvider integration tests
-// ---------------------------------------------------------------------------
 
-const CAMPSITES_RESPONSE = JSON.stringify({
-  features: [
-    {
-      attributes: {
-        NAME: "Howqua Hills Historic Area",
-        LATITUDE: -37.143,
-        LONGITUDE: 146.223,
-        SITE_CLASS: "State Forest",
-        DIS_ACCESS: null,
-        ACCESS_DSC: "2WD",
-        CAMPING_C: "Campfires permitted in designated areas",
-        CLOS_STAT: null,
-        CLOS_DESC: null,
-        MAINTAINED_BY: "DEECA",
-        BBQ_WOOD: "Y",
-        BBQ_PIT: "N",
-        BBQ_GAS: "N",
-        BBQ_ELEC: "N",
-      },
-    },
-    {
-      attributes: {
-        NAME: "No Coordinates Camp",
-        LATITUDE: null,
-        LONGITUDE: null,
-        SITE_CLASS: null,
-        DIS_ACCESS: null,
-        ACCESS_DSC: null,
-        CAMPING_C: null,
-        CLOS_STAT: null,
-        CLOS_DESC: null,
-        MAINTAINED_BY: null,
-        BBQ_WOOD: null,
-        BBQ_PIT: null,
-        BBQ_GAS: null,
-        BBQ_ELEC: null,
-      },
-    },
-  ],
+it("rejects duplicate declarations and wrong-day forecasts", async () => {
+  const xml = buildCfaRss([{ name: "Central", ban: "YES" }, { name: "Central", ban: "NO" }]);
+  expect((await fetchCfaFireBans(mockFetch(xml))).districts[0]?.banStatus).toBe("UNKNOWN");
+  expect((await fetchCfaFireBans(mockFetch(xml.replace("21 December", "20 December")))).districts).toEqual([]);
 });
 
-const buildMockFetchForVic = (
-  cfa_xml: string,
-  campsites = CAMPSITES_RESPONSE,
-  bomDistricts?: Record<string, unknown>
-): typeof fetch => {
-  return vi.fn().mockImplementation((url: string) => {
-    const urlStr = String(url);
-    if (urlStr.includes("cfa.vic.gov.au")) {
-      return Promise.resolve({ ok: true, status: 200, text: async () => cfa_xml });
-    }
-    if (urlStr.includes("services6.arcgis.com") && urlStr.includes("Campsites_and_Picnic_Grounds")) {
-      return Promise.resolve({ ok: true, status: 200, json: async () => JSON.parse(campsites) });
-    }
-    if (urlStr.includes("services1.arcgis.com") && urlStr.includes("Fire_Districts")) {
-      const mockBom = bomDistricts ?? {
-        features: [
-          {
-            attributes: {
-              DIST_NAME: "North East",
-              STATE_CODE: "VIC",
-              FireDanger: "High",
-              Forecast_Period: 1,
-              Start_Time: new Date().toISOString(),
-            },
-            geometry: {
-              rings: [
-                [
-                  [145.0, -37.5],
-                  [147.5, -37.5],
-                  [147.5, -36.0],
-                  [145.0, -36.0],
-                  [145.0, -37.5],
-                ],
-              ],
-            },
-          },
-        ],
-      };
-      return Promise.resolve({ ok: true, status: 200, json: async () => mockBom });
-    }
-    return Promise.resolve({ ok: false, status: 404, json: async () => ({}) });
-  }) as unknown as typeof fetch;
+const polygon = {
+  geometry: { type: "MultiPolygon", coordinates: [[[[144,-38],[146,-38],[146,-36],[144,-36],[144,-38]]]] },
+  properties: { tfb_district: "CENTRAL", mmgt_ongrd: "STATE FOREST", mmtgen: "STATE FOREST" }
 };
 
+function provider(fields = {}, districts = [polygon], land = [polygon], ban = "NO") {
+  return new VictoriaStateProvider(async url => {
+    const query = new URL(String(url)).searchParams;
+    const layer = query.get("typeNames");
+    if (!layer) return new Response(buildCfaRss([{ name: "Central", ban }]));
+    const site = {
+      geometry: { type: "Point", coordinates: [145,-37] },
+      properties: { vers_date: "2026-12-20T00:00:00Z", serial_no: "42", name: "Camp", published: "Y", camping: "Y", bbq_wood: "Y",
+        clos_stat: "OPEN", ...fields }
+    };
+    if (layer.endsWith("recweb_site")) {
+      const second = query.get("startIndex") === "1";
+      return Response.json({ numberMatched: 2, features: [second ? site : { ...site, geometry: null }] });
+    }
+    const features = layer.endsWith("plm25") ? land : districts;
+    return Response.json({ numberMatched: features.length, features });
+  });
+}
+
 describe("VictoriaStateProvider", () => {
-  it("returns VIC state code on all points", async () => {
-    const cfaXml = buildCfaRss([
-      { name: "North East", ban: "NO - RESTRICTIONS MAY APPLY", fdr: "High" },
-    ]);
-    const fetchImpl = buildMockFetchForVic(cfaXml);
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const validPoints = result.points.filter(
-      (p) => p.latitude !== null && p.longitude !== null
-    );
-    expect(validPoints.length).toBeGreaterThan(0);
-    expect(validPoints.every((p) => p.state === "VIC")).toBe(true);
+  it("pages WFS sites, matches tenure and declaration, and expires independently", async () => {
+    const { points } = await provider().fetchPoints();
+    expect(points).toHaveLength(1);
+    const site = points[0]!;
+    expect(site).toMatchObject({
+      id: "vic-recweb-42", state: "VIC", latitude: -37, longitude: 145,
+      facilities: { bbqWood: true, camping_and_picnics: true }, totalFireBanStatus: "NOT_BANNED"
+    });
+    expect(campfireEligibility(site, "camping_and_picnics")).toBe("ELIGIBLE");
+    vi.advanceTimersByTime(300000);
+    expect(campfireEligibility(site)).toBe("UNKNOWN");
   });
 
-  it("maps NOT_BANNED for a district with no TFB", async () => {
-    const cfaXml = buildCfaRss([
-      { name: "North East", ban: "NO - RESTRICTIONS MAY APPLY", fdr: "High" },
-    ]);
-    const fetchImpl = buildMockFetchForVic(cfaXml);
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const howqua = result.points.find((p) =>
-      p.forestName.toLowerCase().includes("howqua")
-    );
-    expect(howqua).toBeDefined();
-    expect(howqua?.totalFireBanStatus).toBe("NOT_BANNED");
+  it("caps declarations at Melbourne midnight even on a summer day", async () => {
+    vi.setSystemTime(new Date("2026-12-21T12:59:00Z"));
+    const request = mockFetch(buildCfaRss([{ name: "Central", ban: "NO" }])
+      .replace("Sun, 20 Dec 2026 13:09:00", "Mon, 21 Dec 2026 12:58:00"));
+    const feed = await fetchCfaFireBans(request);
+    expect(feed.districts[0]?.banStatus).toBe("NOT_BANNED");
+    vi.advanceTimersByTime(60000);
+    expect((await fetchCfaFireBans(request)).districts).toEqual([]);
   });
 
-  it("maps BANNED when CFA district has TFB declared", async () => {
-    const cfaXml = buildCfaRss([{ name: "North East", ban: "YES", fdr: "Extreme" }]);
-    const fetchImpl = buildMockFetchForVic(cfaXml);
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const howqua = result.points.find((p) =>
-      p.forestName.toLowerCase().includes("howqua")
-    );
-    expect(howqua?.totalFireBanStatus).toBe("BANNED");
+  it("retains full closures past planned reopening and preserves dates", async () => {
+    const { points } = await provider({ clos_stat: "FULL CLOSURE", clos_open: "2026-01-01" }).fetchPoints();
+    expect(points[0]?.closureNotices?.[0]?.untilAt).toBe("2026-01-01");
+    expect(campfireEligibility(points[0]!)).toBe("CLOSED");
   });
 
-  it("skips entries missing latitude/longitude", async () => {
-    const cfaXml = buildCfaRss([
-      { name: "North East", ban: "NO - RESTRICTIONS MAY APPLY" },
-    ]);
-    const fetchImpl = buildMockFetchForVic(cfaXml);
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    expect(result.points.every((p) => p.latitude !== null)).toBe(true);
-    expect(result.points.every((p) => p.longitude !== null)).toBe(true);
+  it("cannot clear site prohibitions or CFA bans with other evidence", async () => {
+    const prohibited = await provider({ camping_c: "Campfires are not permitted." }).fetchPoints();
+    expect(campfireEligibility(prohibited.points[0]!)).toBe("PROHIBITED");
+    const banned = await provider({}, undefined, undefined, "YES").fetchPoints();
+    expect(campfireEligibility(banned.points[0]!)).toBe("PROHIBITED");
   });
 
-  it("records bbqWood facility from MAINTAINED_BY attribute", async () => {
-    const cfaXml = buildCfaRss([
-      { name: "North East", ban: "NO - RESTRICTIONS MAY APPLY" },
-    ]);
-    const fetchImpl = buildMockFetchForVic(cfaXml);
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    const howqua = result.points.find((p) =>
-      p.forestName.toLowerCase().includes("howqua")
-    );
-    expect(howqua?.facilities?.["bbqWood"]).toBe(true);
+  it("keeps sites visible when opening status, district or tenure is uncertain", async () => {
+    for (const instance of [provider({ clos_stat: null, clos_reas: "FIRE" }), provider({}, []),
+      provider({}, [polygon, polygon]), provider({}, undefined, []), provider({ clos_stat: "PARTIAL" })]) {
+      const { points } = await instance.fetchPoints();
+      expect(campfireEligibility(points[0]!)).toBe("UNKNOWN");
+    }
   });
 
-  it("handles campsites fetch error gracefully", async () => {
-    const fetchImpl = vi.fn().mockImplementation((url: string) => {
-      const urlStr = String(url);
-      if (urlStr.includes("services6.arcgis.com")) {
-        return Promise.reject(new Error("Network error"));
-      }
-      return Promise.resolve({ ok: true, status: 200, json: async () => ({}), text: async () => "" });
-    }) as unknown as typeof fetch;
-
-    const provider = new VictoriaStateProvider(fetchImpl);
-    const result = await provider.fetchPoints();
-    expect(result.points).toHaveLength(0);
-    expect(result.warnings.some((w) => w.includes("Network error"))).toBe(true);
+  it("distinguishes unrecorded closure from confirmed permission", async () => {
+    const { points } = await provider({ clos_stat: null }).fetchPoints();
+    const site = points[0]!;
+    expect(site.victoria?.openConfirmed).toBe(false);
+    expect(campfireEligibility(site)).toBe("CHECK_ACCESS");
+    for (const fields of [{ clos_reas: "FIRE" }, { clos_open: "2026-11-01" },
+      { vers_date: "2026-01-01" }, { comments: "Seasonal closure" }]) {
+      const result = await provider({ clos_stat: null, ...fields }).fetchPoints();
+      expect(campfireEligibility(result.points[0]!)).toBe("UNKNOWN");
+    }
   });
 
-  it("sets stateCode and stateName correctly", () => {
-    const provider = new VictoriaStateProvider();
-    expect(provider.stateCode).toBe("VIC");
-    expect(provider.stateName).toBe("Victoria");
+  it("rejects outer boundaries and holes", () => {
+    const site = { id: "x", name: "x", fields: {}, coordinates: [145, -37] as [number, number] };
+    const outer = [[144,-38],[146,-38],[146,-36],[144,-36],[144,-38]];
+    const hole = [[144.5,-37.5],[144.5,-36.5],[145.5,-36.5],[145.5,-37.5],[144.5,-37.5]];
+    const areas = [{ type: "Feature" as const, properties: {},
+      geometry: { type: "Polygon" as const, coordinates: [outer, hole] } }];
+    expect(matchPolygon(site, areas)).toBeUndefined();
+    expect(matchPolygon({ ...site, coordinates: [144, -37] }, areas)).toBeUndefined();
+    expect(matchPolygon({ ...site, coordinates: [144.25, -37] }, areas)).toEqual({});
+  });
+
+  it("skips unpublished and non-camping features and reports outages", async () => {
+    expect((await provider({ published: "N" }).fetchPoints()).points).toEqual([]);
+    expect((await provider({ camping: "N" }).fetchPoints()).points).toEqual([]);
+    const failed = await new VictoriaStateProvider(mockFetch("", 503)).fetchPoints();
+    expect(failed.warnings.join()).toContain("503");
+    expect(failed.points).toEqual([]);
   });
 });

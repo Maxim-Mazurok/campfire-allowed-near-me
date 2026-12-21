@@ -128,6 +128,16 @@ export interface ForestPoint {
   id: string;
   /** ISO 3166-2:AU state/territory code. Defaults to "NSW" for backward compatibility. */
   state?: AustralianState;
+  victoria?: {
+    stateForest: boolean;
+    openConfirmed: boolean;
+    closureEvidence?: "OPEN" | "UNRECORDED" | "CONFLICT" | "CLOSED";
+    accessCaution?: string | null;
+    fetchedAt: string;
+    validUntil: string;
+    sourceUrl: string;
+    siteVersion: string | null;
+  };
   source: string;
   areas: ForestAreaReference[];
   forestName: string;

@@ -1,5 +1,7 @@
 # Australia-Wide Campfire Data — Implementation Recommendations
 
+> For VIC and QLD, the [December 2026 source review](09-vic-qld-source-review.md) supersedes the earlier recommendations below, including feed licensing and ban logic.
+
 ## National Data Sources (Shared Across All States)
 
 These national datasets eliminate the need for per-state equivalents in some categories:

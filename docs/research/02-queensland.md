@@ -1,5 +1,7 @@
 # Queensland (QLD) — Data Source Research Report
 
+> For VIC and QLD, the [December 2026 source review](09-vic-qld-source-review.md) supersedes the earlier recommendations below, including feed licensing and ban logic.
+
 ## Overview
 
 Queensland's parks and forests are managed by **Queensland Parks and Wildlife Service (QPWS)**, under the Department of Environment, Tourism, Science and Innovation. Fire bans are managed by the **Queensland Fire Department** (formerly QFES). Queensland uses **Local Fire Bans** by Local Government Area (LGA), not statewide total fire bans like other states.
