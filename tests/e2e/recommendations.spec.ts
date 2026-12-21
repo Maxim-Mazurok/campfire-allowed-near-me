@@ -12,6 +12,11 @@ const snapshot = {
   warnings: [], forests: [forest]
 };
 
+// Playwright replaces Date before TZDate loads. Under that mock, subclasses
+// use the browser timezone, so match the Sydney calendar regardless of the CI host.
+// Native Date timezone conversion and DST boundaries are covered in unit tests.
+test.use({ timezoneId: "Australia/Sydney" });
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date(snapshot.fetchedAt) });
   await page.route("**/api/routes", route => route.fulfill({ json: { routes: {}, warnings: [] } }));
